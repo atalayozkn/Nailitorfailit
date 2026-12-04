@@ -197,6 +197,19 @@ public class InventoryUI : MonoBehaviour
         private static readonly Vector3 StagePosition = new Vector3(0f, -5000f, 0f);
         private static readonly Quaternion ViewRotation = Quaternion.Euler(25f, -135f, 0f);
         private const string HoverGlowName = "__HoverGlow";
+        private const string IconLayerName = "InventoryIcon";
+        private const int IconLayerFallback = 31;
+
+        // The camera only sees this layer: with the default "Everything" it also culled the terrain and rebuilt
+        // the grass detail meshes for its own view, a ~75 ms stall on every icon render.
+        private static int IconLayer
+        {
+            get
+            {
+                int layer = LayerMask.NameToLayer(IconLayerName);
+                return layer >= 0 ? layer : IconLayerFallback;
+            }
+        }
 
         private readonly Camera camera;
         private readonly List<Renderer> sources = new List<Renderer>();
@@ -212,6 +225,7 @@ public class InventoryUI : MonoBehaviour
             camera.allowHDR = false;
             camera.allowMSAA = true;
             camera.useOcclusionCulling = false;
+            camera.cullingMask = 1 << IconLayer;
 
             UniversalAdditionalCameraData data = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = false;
@@ -278,6 +292,7 @@ public class InventoryUI : MonoBehaviour
         private GameObject BuildCopy(Transform itemRoot)
         {
             GameObject root = new GameObject("InventoryIconCopy") { hideFlags = HideFlags.DontSave };
+            root.layer = IconLayer;
             root.transform.position = StagePosition;
             Matrix4x4 toItemSpace = itemRoot.worldToLocalMatrix;
 
@@ -291,6 +306,7 @@ public class InventoryUI : MonoBehaviour
                 if (mesh == null) continue;
 
                 GameObject part = new GameObject(source.name) { hideFlags = HideFlags.DontSave };
+                part.layer = IconLayer;
                 Matrix4x4 local = toItemSpace * source.transform.localToWorldMatrix;
                 part.transform.SetParent(root.transform, false);
                 part.transform.localPosition = local.GetColumn(3);
