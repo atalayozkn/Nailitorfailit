@@ -20,7 +20,8 @@ public class LevelIntroPopup : MonoBehaviour
     }
     private IEnumerator Start()
     {
-        if (!showOnStart || introData == null || SaveSystem.HasSeenPopup(introData.PopupId)) yield break;
+        // Multiplayer has its own cards (MpGuide_MP).
+        if (NetworkModeHelper.IsNetworked || !showOnStart || introData == null || SaveSystem.HasSeenPopup(introData.PopupId)) yield break;
 
         // Real time: the level may already be paused by something else.
         yield return new WaitForSecondsRealtime(startDelay);
@@ -28,7 +29,7 @@ public class LevelIntroPopup : MonoBehaviour
     }
     private void Update()
     {
-        if (Keyboard.current == null || popup.IsOpen) return;
+        if (Keyboard.current == null || popup.IsOpen || NetworkModeHelper.IsNetworked) return;
         if (GamePauseManager.Instance != null && GamePauseManager.Instance.IsPaused) return;
         if (Keyboard.current.hKey.wasPressedThisFrame) Open();
     }

@@ -160,7 +160,10 @@ public class LobbyNetworkManager : NetworkManager
         base.Start();
 
         if (SteamLobbyManager.Instance != null)
+        {
+            SteamLobbyManager.Instance.OnInviteCodeReady -= HandleInviteCode;
             SteamLobbyManager.Instance.OnInviteCodeReady += HandleInviteCode;
+        }
     }
 
     public override void OnDestroy()
@@ -516,6 +519,15 @@ public class LobbyNetworkManager : NetworkManager
         if (NetworkServer.active || NetworkClient.active)
         {
             Debug.LogWarning("[STEAM] Invite accepted while already connected - ignored.");
+            return;
+        }
+
+        // Works from anywhere in the main menu: the invite opens the multiplayer panel by itself. In a level there is no menu to
+        // show, so the player is told and the Steam lobby is left again (accepting the invite later from the menu works).
+        if (!MpMenuSwitch_MP.OpenIfPresent())
+        {
+            SteamLobbyManager.Instance?.LeaveLobby();
+            MpNotice_MP.Info("Return to the main menu to join your friend's lobby");
             return;
         }
 

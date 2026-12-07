@@ -210,6 +210,18 @@ public class MpTestDriver_MP : MonoBehaviour
             case "emote": return Once(() => Sm()?.ChangeToEmoteState((int)F(c, 1, 1)));
             case "tiles": return Once(LogTiles);
             case "fakeprogress": return Once(FakeProgress);
+            case "oilshop": return OilShop((int)F(c, 1, 1));
+            case "wallet": return Once(() => LogWallet("wallet"));
+            case "gain": return Once(() => { CurrencyManager_MP.TryRoomReward((int)F(c, 1, 50)); LogWallet("gain"); });
+            case "give3": return Give3(c.Length > 1 && c[1] == "remote");
+            case "invdump": return Once(InvDump);
+            case "shot": return Shot(string.Join(" ", c.Skip(1)));
+            case "popup": return Once(() => Log($"popup open={(InfoPopup.Instance != null && InfoPopup.Instance.IsOpen)} timeScale={Time.timeScale}"));
+            case "popupclose": return Once(() => { for (int i = 0; i < 8 && InfoPopup.Instance != null && InfoPopup.Instance.IsOpen; i++) InfoPopup.Instance.NextPage(); Log("popup closed"); });
+            case "gens": return Once(LogGenerators);
+            case "sabotage": return Sabotage();
+            case "genrepair": return Repair((int)F(c, 1, 6));
+            case "bury": return Bury();
             case "bowls": return Once(LogBowls);
             case "pickversus": return Once(() => { typeof(VersusMenuButton).GetMethod("SetPending", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, new object[] { true }); var cat = MpLevelCatalog.Instance; for (int i = 0; cat != null && i < cat.Count; i++) if (MpLevelCatalog.IsVersusScene(cat.Get(i).scenePath)) { cat.Select(i); Log("pickversus " + i + " -> " + cat.SelectedScenePath); } });
             case "wait": return Wait(F(c, 1, 1f));
@@ -592,6 +604,149 @@ public class MpTestDriver_MP : MonoBehaviour
                        ?? target.GetComponentInChildren<Collider>();
         yield return Approach(col != null ? col.bounds.center : target.transform.position);
         yield return Interact(label + " '" + target.name + "'");
+    }
+
+    private void LogWallet(string tag)
+    {
+        string shown = string.Join(",", FindObjectsByType<CurrencyText>(FindObjectsSortMode.None).SelectMany(t => t.GetComponentsInChildren<TMPro.TMP_Text>()).Select(t => t.text));
+        var total = typeof(CurrencyManager_MP).GetField("serverTotal", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null);
+        Log($"{tag}: local={MpSharedCompat.MpGetField(CurrencyManager.Instance, "currentValue", -1)} serverTotal={(NetworkServer.active ? total : "n/a")} shown=[{shown}]");
+    }
+
+    private IEnumerator OilShop(int presses)
+    {
+        Shop_MP shop = FindObjectsByType<Shop_MP>(FindObjectsSortMode.None).FirstOrDefault(x => x.name.IndexOf("Oil", StringComparison.OrdinalIgnoreCase) >= 0);
+        if (shop == null) { Log("oilshop: no oil shop in " + SceneManager.GetActiveScene().name); yield break; }
+        Collider col = shop.GetComponentsInChildren<Collider>().FirstOrDefault(x => x.GetComponent<Interactions.IInteractable>() != null) ?? shop.GetComponentInChildren<Collider>();
+        yield return Approach(col != null ? col.bounds.center : shop.transform.position);
+        LogWallet("oilshop before");
+        for (int i = 0; i < presses; i++)
+        {
+            yield return Interact($"oilshop '{shop.name}' press {i + 1}");
+            yield return new WaitForSeconds(1.2f);
+            LogWallet($"oilshop after press {i + 1} holding={HeldName()}");
+        }
+    }
+
+    // Host: three planks into one player's hands, one after the other (the earlier ones are stowed in the inventory).
+    private IEnumerator Give3(bool remote)
+    {
+        PlayerNetwork_MP target = FindObjectsByType<PlayerNetwork_MP>(FindObjectsSortMode.None).FirstOrDefault(p => p.isOwned != remote);
+        var prefab = NetworkManager.singleton.spawnPrefabs.FirstOrDefault(g => g != null && g.name == "Carriable_Wood_Processed_MP");
+        if (target == null || prefab == null || !NetworkServer.active) { Log("give3: needs the host and a target"); yield break; }
+        for (int i = 0; i < 3; i++)
+        {
+            GameObject g = Instantiate(prefab, target.transform.position + target.transform.forward + Vector3.up, Quaternion.identity);
+            NetworkServer.Spawn(g);
+            yield return new WaitForSeconds(0.4f);
+            g.GetComponent<CarriableObject_MP>().ServerGiveTo(target.netIdentity);
+            yield return new WaitForSeconds(0.8f);
+        }
+        Log($"give3: done for netId {target.netId}");
+    }
+
+    // Renders the main camera together with every screen-space canvas into a PNG (works in batch mode with graphics).
+    private IEnumerator Shot(string path)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) { Log("shot: no camera"); yield break; }
+        var rt = new RenderTexture(1920, 1080, 24);
+        var changed = FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(k => k.isRootCanvas && k.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
+        RenderTexture before = cam.targetTexture;
+        cam.targetTexture = rt;
+        foreach (Canvas k in changed) { k.renderMode = RenderMode.ScreenSpaceCamera; k.worldCamera = cam; k.planeDistance = cam.nearClipPlane + 0.05f; }
+        for (int i = 0; i < 5; i++) yield return null;
+        cam.Render();
+        RenderTexture.active = rt;
+        var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        cam.targetTexture = before;
+        foreach (Canvas k in changed) if (k != null) k.renderMode = RenderMode.ScreenSpaceOverlay;
+        Destroy(tex);
+        rt.Release();
+        Log("shot saved " + path);
+    }
+
+    private void LogGenerators()
+    {
+        foreach (Generator_Prototype g in FindObjectsByType<Generator_Prototype>(FindObjectsSortMode.None))
+        {
+            var id = g.GetComponentInParent<NetworkIdentity>();
+            Log($"GEN '{g.name}' station={(id != null ? id.netId.ToString() : "-")} pos={g.transform.position:0.0} energy={g.CurrentEnergy:0} broken={g.IsBroken} power={g.HasPower} foreign={(VersusMatch.Instance != null && VersusMatch.Instance.IsForeign(g))}");
+        }
+    }
+
+    // The local player walks to a rival generator with a bat in hand and swings it.
+    private IEnumerator Sabotage()
+    {
+        Generator_Prototype g = FindObjectsByType<Generator_Prototype>(FindObjectsSortMode.None)
+            .FirstOrDefault(x => VersusMatch.Instance != null && VersusMatch.Instance.IsForeign(x));
+        var prefab = Resources.FindObjectsOfTypeAll<VersusBat>().FirstOrDefault(b => b.GetComponent<NetworkIdentity>() != null && !b.gameObject.scene.IsValid());
+        if (g == null || prefab == null || !NetworkServer.active) { Log($"sabotage: generator={(g != null)} batPrefab={(prefab != null)} host={NetworkServer.active}"); yield break; }
+        GameObject bat = Instantiate(prefab.gameObject, Body().position + Vector3.up, Quaternion.identity);
+        NetworkServer.Spawn(bat);
+        yield return new WaitForSeconds(0.4f);
+        bat.GetComponent<CarriableObject_MP>().ServerGiveTo(Me().netIdentity);
+        yield return new WaitForSeconds(0.4f);
+        yield return Approach(g.transform.position);
+        yield return new WaitForSeconds(0.4f);
+        Vector3 flat = g.transform.position - Body().position; flat.y = 0f;
+        Me().transform.rotation = Quaternion.LookRotation(flat);
+        var body = Me().GetComponent<Rigidbody>(); if (body != null) body.rotation = Me().transform.rotation;
+        typeof(VersusBat).GetMethod("Swing", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(bat.GetComponent<VersusBat>(), new object[] { Handler() });
+        yield return new WaitForSeconds(0.8f);
+        Log($"sabotage: '{g.name}' distance={flat.magnitude:0.0} broken={g.IsBroken}");
+        yield return Drop();
+    }
+
+    private IEnumerator Repair(int presses)
+    {
+        Generator_Prototype g = FindObjectsByType<Generator_Prototype>(FindObjectsSortMode.None).FirstOrDefault(x => x.IsBroken);
+        if (g == null) { Log("repair: nothing broken"); yield break; }
+        yield return ApproachUntilDetected(g.gameObject);
+        for (int i = 0; i < presses && g.IsBroken; i++)
+        {
+            yield return Interact("repair press " + (i + 1));
+            yield return new WaitForSeconds(0.5f);
+            Log($"repair: after press {i + 1} broken={g.IsBroken} hint='{g.GetLookAtInfo(null).Action}'");
+        }
+    }
+
+    // Host: puts a plank under an existing solid floor tile and reports where it ends up.
+    private IEnumerator Bury()
+    {
+        var prefab = NetworkManager.singleton.spawnPrefabs.FirstOrDefault(x => x != null && x.name == "Carriable_Wood_Processed_MP");
+        MonoBehaviour owner = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .FirstOrDefault(m => m is IBuildableTile && m.name.Contains("Wood") && m.transform.parent != null && m.transform.parent.gameObject.activeInHierarchy);
+        if (owner != null) owner.gameObject.SetActive(true); // an unbuilt tile is switched on to act as a placed one
+        yield return new WaitForSeconds(3.5f);
+        Collider tile = owner != null ? owner.GetComponent<Collider>() : null;
+        if (tile == null || prefab == null) { Log("bury: no solid floor tile"); yield break; }
+        Vector3 under = new Vector3(tile.bounds.center.x, tile.bounds.max.y - 0.35f, tile.bounds.center.z);
+        GameObject g = Instantiate(prefab, under, Quaternion.identity);
+        NetworkServer.Spawn(g);
+        Log($"bury: tile '{tile.name}' top={tile.bounds.max.y:0.00}, plank spawned at y={under.y:0.00}");
+        yield return new WaitForSeconds(2f);
+        Log($"bury: plank now at y={g.transform.position.y:0.00} (tile top {tile.bounds.max.y:0.00})");
+    }
+
+    private void InvDump()
+    {
+        foreach (PlayerInteractionHandler h in FindObjectsByType<PlayerInteractionHandler>(FindObjectsSortMode.None))
+        {
+            string Id(CarriableObject_SP o) => o == null ? "-" : "#" + o.GetComponent<CarriableObject_MP>()?.netId;
+            var sm = h.GetComponentInParent<PlayerStateMachine>();
+            Log($"INVDUMP player={h.GetComponentInParent<NetworkIdentity>()?.netId} active={h.GetActiveSlot()} current={Id(h.GetCurrentCarriable())} slots=[{Id(h.GetSlotItem(0))},{Id(h.GetSlotItem(1))},{Id(h.GetSlotItem(2))}] carrying={h.IsCarrying()} state={(sm != null ? sm.currentPlayerState.ToString() : "?")}");
+        }
+        foreach (CarriableObject_MP c in FindObjectsByType<CarriableObject_MP>(FindObjectsSortMode.None).OrderBy(x => x.netId))
+        {
+            if (!c.name.Contains("Wood_Processed")) continue;
+            var sp = c.GetComponent<CarriableObject_SP>();
+            Log($"INVDUMP item #{c.netId} carrier={(c.Carrier != null ? c.Carrier.netId.ToString() : "-")} parent={(c.transform.parent ? c.transform.parent.name : "-")} stowed={sp.IsStowed} visibleRenderers={c.GetComponentsInChildren<Renderer>().Count(r => r.enabled)} kinematic={c.GetComponent<Rigidbody>().isKinematic} pos={c.transform.position:0.0}");
+        }
     }
 
     private IEnumerator TakeNearestCarriable(bool processedOnly, string nameFilter = null)

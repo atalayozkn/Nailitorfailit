@@ -671,7 +671,16 @@ public class CarriableObject_MP : NetworkBehaviour
 
         if (serverCarrier != null)
         {
-            ApplyPickupLocally(serverCarrier);
+            // A stowed item that only lost its place on the player: put it back without taking it into the hand
+            // (registering it again would switch the active slot to it).
+            PlayerInteractionHandler holder = HandlerOf(serverCarrier);
+            if (holder != null && holder.GetCurrentCarriable() != carriableSp && HandlerHolds(holder, carriableSp))
+            {
+                transform.SetParent(holder.GetCarryTransform());
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+            }
+            else ApplyPickupLocally(serverCarrier);
         }
         else
         {

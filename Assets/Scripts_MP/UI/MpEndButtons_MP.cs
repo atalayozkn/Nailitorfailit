@@ -72,21 +72,13 @@ public static class MpEndButtons_MP
             Button mainMenu = FindMainMenuButton(screen);
             if (mainMenu == null || mainMenu.transform.parent.Find(Marker + "_Replay") != null) continue;
 
-            var menuRect = (RectTransform)mainMenu.transform;
-            Vector2 slot = menuRect.anchoredPosition;
-            float step = menuRect.rect.height * menuRect.localScale.y + 12f;
-
             var stack = new List<Button>();
             if (victory) stack.Add(Clone(mainMenu, "Next", "Next level", host && manager.HasNextLevel, () => manager.HostNextLevel()));
             stack.Add(Clone(mainMenu, "Replay", "Play again", host, () => manager.HostReplayLevel()));
             stack.Add(Clone(mainMenu, "Lobby", "Back to lobby", host, () => manager.HostReturnToLobby()));
             stack.Add(mainMenu);
 
-            for (int i = 0; i < stack.Count; i++)
-            {
-                ((RectTransform)stack[i].transform).anchoredPosition = slot - new Vector2(0f, step * i);
-                ScoreTallyUI.CenterLabel(stack[i]);
-            }
+            ScoreTallyUI.LayoutStack(stack, 12f);
 
             if (screen.transform.parent != null) HideAuthoredMainMenu(screen.transform.parent.gameObject);
         }

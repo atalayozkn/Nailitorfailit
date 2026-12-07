@@ -189,6 +189,8 @@ public partial class VersusMatch : MonoBehaviour
             NetworkServer.RegisterHandler<VersusRepairMessage>(OnServerRepair, false);
             NetworkServer.UnregisterHandler<VersusSlotMessage>();
             NetworkServer.RegisterHandler<VersusSlotMessage>(OnServerSlot, false);
+            NetworkServer.UnregisterHandler<VersusGeneratorMessage>();
+            NetworkServer.RegisterHandler<VersusGeneratorMessage>(OnServerGeneratorRepair, false);
         }
 
         if (NetworkClient.active && !clientHooked)
@@ -206,6 +208,8 @@ public partial class VersusMatch : MonoBehaviour
             NetworkClient.RegisterHandler<VersusRepairMessage>(ApplyRepair, false);
             NetworkClient.UnregisterHandler<VersusSlotMessage>();
             NetworkClient.RegisterHandler<VersusSlotMessage>(ApplySlot, false);
+            NetworkClient.UnregisterHandler<VersusGeneratorMessage>();
+            NetworkClient.RegisterHandler<VersusGeneratorMessage>(ApplyGenerator, false);
             RegisterPrefabs();
         }
     }
@@ -466,9 +470,9 @@ public partial class VersusMatch : MonoBehaviour
         if (lastStunAt.TryGetValue(victim, out float last) && Time.time - last < stunImmunity) return false;
         lastStunAt[victim] = Time.time;
 
-        Vector3 away = player.transform.position - (swinger != null ? swinger.transform.position : player.transform.position);
+        Vector3 away = player.transform.position - (swinger != null ? BodyPosition(swinger) : player.transform.position);
         away.y = 0f;
-        if (away.sqrMagnitude < 0.01f) away = swinger != null ? swinger.transform.forward : Vector3.forward;
+        if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
         away.Normalize();
 
         player.ServerStunFling(away * BatFlingSpeed + Vector3.up * BatFlingLift);
@@ -490,7 +494,7 @@ public partial class VersusMatch : MonoBehaviour
         return true;
     }
 
-    public void ReportBatSwing(VersusBat bat, uint victim, bool hit)
+    public void ReportBatSwing(VersusBat bat, uint victim, bool hit, uint generator = 0)
     {
         if (!Networked)
         {
@@ -500,7 +504,7 @@ public partial class VersusMatch : MonoBehaviour
         }
 
         if (!bat.TryGetComponent(out NetworkIdentity identity)) return;
-        NetworkClient.Send(new VersusBatSwingMessage { bat = identity.netId, victim = victim, hit = hit });
+        NetworkClient.Send(new VersusBatSwingMessage { bat = identity.netId, victim = victim, hit = hit, generator = generator });
     }
 
     private void OnServerBatSwing(NetworkConnectionToClient conn, VersusBatSwingMessage message)
@@ -512,6 +516,8 @@ public partial class VersusMatch : MonoBehaviour
         // hit and is still protected costs nothing).
         bool landed = message.hit && message.victim != 0 && conn.identity != null && conn.identity.netId != message.victim &&
                       ServerBatHit(conn.identity, message.victim);
+        if (!landed && message.victim == 0 && message.generator != 0 && conn.identity != null)
+            landed = ServerBreakGenerator(conn.identity, message.generator);
         message.hit = landed;
 
         message.remaining = message.hit ? bat.Durability - 1 : bat.Durability;

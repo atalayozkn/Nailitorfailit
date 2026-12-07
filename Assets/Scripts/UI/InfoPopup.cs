@@ -1,10 +1,12 @@
 using System;
+using Mirror;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Paged information card (level intros, dog explanation ...). Pauses the game while open.
+// Paged information card (level intros, dog explanation ...). Pauses the game while open (singleplayer only).
 // The UI is built in code, so it only needs a board sprite and works in every scene.
 public class InfoPopup : MonoBehaviour
 {
@@ -28,6 +30,7 @@ public class InfoPopup : MonoBehaviour
     private int pageIndex;
     private Action onClosed;
     private bool pausedByPopup;
+    private bool freedCursor; // multiplayer: this card unlocked the mouse and has to hand it back
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -50,11 +53,18 @@ public class InfoPopup : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        ReturnCursor(); // a scene change can take the card away while it is open
     }
     private void Update()
     {
-        if (!IsOpen || Keyboard.current == null) return;
-        if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) NextPage();
+        if (!IsOpen) return;
+        // Every frame: closing the pause menu, the chat or the emote wheel under the card would lock the mouse again.
+        if (freedCursor) FreeCursor();
+
+        if (Keyboard.current == null || ChatUI.IsAnyOpen) return;
+        // In multiplayer the match keeps running under the card, so Space stays the jump key and turns no page.
+        bool space = !NetworkModeHelper.IsNetworked && Keyboard.current.spaceKey.wasPressedThisFrame;
+        if (space || Keyboard.current.enterKey.wasPressedThisFrame) NextPage();
     }
 
     #region Show / Hide
@@ -70,12 +80,38 @@ public class InfoPopup : MonoBehaviour
         ShowPage();
 
         // Reuse the pause system so the timer, hazards and pause menu all respect the pop-up.
-        if (GamePauseManager.Instance != null && !GamePauseManager.Instance.IsPaused)
+        // Multiplayer never pauses: freezing one machine would freeze everybody's match.
+        if (!NetworkModeHelper.IsNetworked && GamePauseManager.Instance != null && !GamePauseManager.Instance.IsPaused)
         {
             GamePauseManager.Instance.SetPause(true);
             pausedByPopup = true;
         }
         CursorManager.Show(this);
+        // CursorManager stays out of network sessions, so the button would be unclickable without this.
+        if (NetworkModeHelper.IsNetworked)
+        {
+            freedCursor = true;
+            FreeCursor();
+        }
+    }
+
+    private static void FreeCursor()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void ReturnCursor()
+    {
+        if (!freedCursor) return;
+        freedCursor = false;
+
+        // Leave it free when something else needs it: no player (menu, lobby), pause menu, chat or the end screen.
+        if (NetworkClient.localPlayer == null || ChatUI.IsAnyOpen || GameHUD_MP.EndScreenOpen) return;
+        if (GamePauseManager.Instance != null && GamePauseManager.Instance.IsPaused) return;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     // Small line at the bottom of the paper (e.g. how to reopen the pop-up). Empty hides it.
@@ -116,6 +152,7 @@ public class InfoPopup : MonoBehaviour
         if (pausedByPopup && GamePauseManager.Instance != null) GamePauseManager.Instance.SetPause(false);
         pausedByPopup = false;
         CursorManager.Release(this);
+        ReturnCursor();
 
         var callback = onClosed;
         onClosed = null;
@@ -199,7 +236,12 @@ public class InfoPopup : MonoBehaviour
         var buttonImage = CreateImage("NextButton", board.transform, null, new Color(0.93f, 0.6f, 0.2f, 1f));
         Anchor(buttonImage.rectTransform, PaperButtonArea);
         var button = buttonImage.gameObject.AddComponent<Button>();
-        button.onClick.AddListener(NextPage);
+        button.onClick.AddListener(() =>
+        {
+            NextPage();
+            // A clicked button stays selected and Space / Enter would press it again.
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        });
         buttonText = CreateText("Label", buttonImage.transform, 30, FontStyles.Bold, TextAlignmentOptions.Center);
         AutoSize(buttonText, 18, 30);
         buttonText.color = Color.white;

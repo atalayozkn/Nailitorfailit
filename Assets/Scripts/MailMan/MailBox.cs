@@ -43,6 +43,8 @@ public class MailBox : MonoBehaviour, IInteractable, ILookAtInfo
         VfxManager.Play(VfxId.MailCollect, transform.position);
         StopAlert();
         GameTimeManager.Instance.IncreaseRoundTime(timeRewardAmount);
+        // Multiplayer shows its own from PlayerMailBox_MP.
+        if (!NetworkModeHelper.IsNetworked && timeRewardAmount > 0f) MpNotice_MP.Info("Mail bonus: +" + Mathf.RoundToInt(timeRewardAmount) + " s");
         return true;
     }
     public LookAtInfo GetLookAtInfo(CarriableObject_SP carried)

@@ -139,6 +139,15 @@ public class Tile_MP : NetworkBehaviour, IInteractionNetworkProxy
         ApplyToLocalTile();
     }
 
+    // Broken or removed: a switched off tile runs no Update, so forget its state here or the next one placed in this
+    // slot would arrive on clients already finished.
+    private void OnDisable()
+    {
+        if (netIdentity == null || !isServer) return;
+        complete = false;
+        progress = 0f;
+    }
+
     private void OnProgressChanged(float oldValue, float newValue) => ApplyToLocalTile();
 
     private void OnCompleteChanged(bool oldValue, bool newValue) => ApplyToLocalTile();

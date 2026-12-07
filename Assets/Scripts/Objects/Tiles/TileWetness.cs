@@ -8,6 +8,9 @@ public class TileWetness : MonoBehaviour
     private static readonly int WetnessId = Shader.PropertyToID("_Wetness");
     private static readonly List<ParticleCollisionEvent> collisionEvents = new();
 
+    // Below 1 = water stays on the floor longer than the per-material drain rates say (0.5 = twice as long).
+    private const float DryingSpeed = 0.5f;
+
     [Header("References")]
     [SerializeField] private Renderer tileRenderer;
     [SerializeField] private PuddleHelper surfaceHelper;
@@ -119,7 +122,7 @@ public class TileWetness : MonoBehaviour
     {
         if (wetness <= 0f) return;
 
-        wetness = Mathf.Max(0f, wetness - drainPerSecond * Time.deltaTime);
+        wetness = Mathf.Max(0f, wetness - drainPerSecond * DryingSpeed * Time.deltaTime);
         RefreshState();
         RefreshVisual();
     }

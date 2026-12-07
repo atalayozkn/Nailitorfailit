@@ -17,6 +17,7 @@ public class LocalizationApplier : MonoBehaviour
     }
 
     private readonly Dictionary<TMP_Text, Entry> entries = new Dictionary<TMP_Text, Entry>();
+    private readonly HashSet<TMP_Text> changedLabels = new HashSet<TMP_Text>();
     private bool applying;
     private float nextCleanupAt;
 
@@ -61,6 +62,9 @@ public class LocalizationApplier : MonoBehaviour
     // Labels whose owner keeps writing the English text (every refresh) are put back to Turkish before they are drawn.
     private void LateUpdate()
     {
+        foreach (TMP_Text label in changedLabels) Apply(label);
+        changedLabels.Clear();
+
         if (!Localization.IsTurkish) return;
 
         foreach (KeyValuePair<TMP_Text, Entry> pair in entries)
@@ -75,10 +79,12 @@ public class LocalizationApplier : MonoBehaviour
         if (Localization.IsTurkish) SweepAll();
     }
 
+    // TextMeshPro raises this while it is drawing the label: a text set right here never reaches the screen (the label
+    // holds Turkish but keeps showing English), so it is translated in the next LateUpdate.
     private void OnTextChanged(Object changed)
     {
         if (applying || !(changed is TMP_Text label)) return;
-        Apply(label);
+        changedLabels.Add(label);
     }
 
     private void SweepAll()

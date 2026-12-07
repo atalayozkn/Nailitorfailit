@@ -27,6 +27,10 @@ public class VersusMenuButton : MonoBehaviour
     public static bool VersusLobbyPending { get; private set; }
 
     private static VersusMenuButton driver;
+    private static GameObject modeStep;
+
+    // True while the Create / Join step of a picked mode is on screen.
+    public static bool ModeStepOpen => modeStep != null && modeStep.activeInHierarchy;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -65,6 +69,7 @@ public class VersusMenuButton : MonoBehaviour
         GameObject modeGroup = Instantiate(panel.gameObject, panel.parent, false);
         modeGroup.name = ModeGroupName;
         modeGroup.SetActive(false);
+        modeStep = modeGroup;
         BuildModeGroup(modeGroup.transform, panel.gameObject);
 
         GameObject clone = Instantiate(create.gameObject, panel, false);
@@ -155,6 +160,7 @@ public class VersusMenuButton : MonoBehaviour
             SetPending(versus);
             topPanel.SetActive(false);
             modeGroup.SetActive(true);
+            MpGuide_MP.ShowFirstTime(versus);
         });
     }
 

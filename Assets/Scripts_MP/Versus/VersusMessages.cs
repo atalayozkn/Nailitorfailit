@@ -28,6 +28,14 @@ public struct VersusBatSwingMessage : NetworkMessage
     public uint victim;
     public bool hit;
     public int remaining;
+    public uint generator; // station whose generator was hit (0 = none)
+}
+
+// Owner -> server: one repair press. Server -> everyone: this station's generator needs `left` more presses (0 = fixed).
+public struct VersusGeneratorMessage : NetworkMessage
+{
+    public uint station;
+    public int left;
 }
 
 // Server -> everyone: the socket with this index sparks on both buildings.

@@ -19,9 +19,9 @@ public enum GameLanguage
 // culture turns the "i" of English text into a capital "İ").
 public static class Localization
 {
-    // The language feature is switched OFF for now (not shipping yet): the game stays English, the Settings menu has no
-    // Language tab and LocalizationApplier does nothing. Set to true to bring it all back.
-    public const bool Enabled = false;
+    // Master switch of the language feature. false = the game stays English, the Settings menu has no Language tab and
+    // LocalizationApplier does nothing.
+    public const bool Enabled = true;
 
     private const string PrefKey = "NIOFI.Language";
     private const string TablePath = "Localization/Strings_tr";

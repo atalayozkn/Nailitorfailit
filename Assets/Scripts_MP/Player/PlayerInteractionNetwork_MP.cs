@@ -126,6 +126,8 @@ namespace PlayerScripts
 
         private void Update()
         {
+            SyncInventory();
+
             if (!isLocalPlayer) return;
 
             HandleSlotInput();
@@ -342,6 +344,85 @@ namespace PlayerScripts
 
             interactable.OnInteract();
         }
+
+        #region INVENTORY LAYOUT
+
+        // Every machine replays the pick-ups, drops and slot changes on its own copy of the inventory. One step missed or
+        // applied in another order left a copy different for good: the host then saw another item in hand than the
+        // player did, so placing a tile or feeding the dog did nothing. The server's copy is the one that counts, so it
+        // publishes its layout and a client copy that stays different takes it over.
+        public struct InventoryLayout
+        {
+            public uint first, second, third;
+            public int active;
+
+            public uint this[int i] => i == 0 ? first : i == 1 ? second : third;
+        }
+
+        private const float LayoutCheckInterval = 0.25f;
+        // Longer than any request / answer round trip, so a change still on its way is not mistaken for drift.
+        private const float LayoutDriftSeconds = 1.5f;
+
+        [SyncVar] private InventoryLayout serverLayout;
+        private float nextLayoutCheckAt;
+        private float driftSince = -1f;
+
+        private void SyncInventory()
+        {
+            if (interactionHandlerSp == null || netIdentity == null || netId == 0 || Time.unscaledTime < nextLayoutCheckAt) return;
+            nextLayoutCheckAt = Time.unscaledTime + LayoutCheckInterval;
+
+            InventoryLayout local = ReadLayout();
+
+            if (isServer)
+            {
+                if (!local.Equals(serverLayout)) serverLayout = local;
+                return;
+            }
+
+            PlayerStateMachine state = interactionHandlerSp.GetComponentInParent<PlayerStateMachine>(true);
+            bool busy = state != null && (state.currentPlayerState == PlayerStates.Emote ||
+                                          state.currentPlayerState == PlayerStates.Dead ||
+                                          state.currentPlayerState == PlayerStates.Stunned);
+
+            if (busy || local.Equals(serverLayout))
+            {
+                driftSince = -1f;
+                return;
+            }
+
+            if (driftSince < 0f) driftSince = Time.unscaledTime;
+            if (Time.unscaledTime - driftSince < LayoutDriftSeconds) return;
+            driftSince = -1f;
+
+            var items = new CarriableObject_SP[PlayerInteractionHandler.InventorySize];
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (serverLayout[i] == 0) continue;
+                if (!NetworkClient.spawned.TryGetValue(serverLayout[i], out NetworkIdentity item)) return; // not here yet
+                items[i] = item.GetComponent<CarriableObject_SP>();
+            }
+
+            CarriableObject_MP.HealCount++;
+            InteractionDebug.Log($"[MP-HEAL] '{name}': inventory differed from the server's, layout re-applied.");
+            interactionHandlerSp.ForceNetworkedLayout(items, serverLayout.active);
+        }
+
+        private InventoryLayout ReadLayout() => new InventoryLayout
+        {
+            first = SlotNetId(0),
+            second = SlotNetId(1),
+            third = SlotNetId(2),
+            active = interactionHandlerSp.GetActiveSlot()
+        };
+
+        private uint SlotNetId(int index)
+        {
+            CarriableObject_SP item = interactionHandlerSp.GetSlotItem(index);
+            return item != null && item.TryGetComponent(out NetworkIdentity identity) ? identity.netId : 0;
+        }
+
+        #endregion
 
         #region INVENTORY SLOTS
 

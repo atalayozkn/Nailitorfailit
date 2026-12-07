@@ -21,7 +21,20 @@ public class Generator_Prototype : MonoBehaviour, IInteractable, ILookAtInfo
 
     public InteractableType InteractableType => interactableType;
     public float CurrentEnergy => currentEnergy;
-    public bool HasPower => currentEnergy > 0f;
+    public bool HasPower => !IsBroken && currentEnergy > 0f;
+
+    // Compete: a rival's baseball bat breaks the generator; it gives no power until its owner has repaired it.
+    public bool IsBroken => repairsLeft > 0;
+    private int repairsLeft;
+    private int repairsNeeded;
+
+    public void SetDamage(int left, int needed)
+    {
+        bool hadPower = HasPower;
+        repairsLeft = Mathf.Max(0, left);
+        repairsNeeded = needed;
+        NotifyPowerChange(hadPower);
+    }
 
     // Fires only when the generator goes from empty to powered or back. Used by GeneratorRunningFX.
     public event System.Action<bool> OnPowerStateChanged;
@@ -57,6 +70,7 @@ public class Generator_Prototype : MonoBehaviour, IInteractable, ILookAtInfo
     public LookAtInfo GetLookAtInfo(CarriableObject_SP carried)
     {
         const string name = "Generator";
+        if (IsBroken) return LookAtInfo.Ready(name, $"Repair ({repairsNeeded - repairsLeft}/{repairsNeeded})");
         if (carried == null || carried.carriableType != CarriableType.Oil) return LookAtInfo.Blocked(name, "Needs oil");
         if (currentEnergy >= maxEnergy) return LookAtInfo.Blocked(name, "Already full");
         return LookAtInfo.Ready(name, "Add oil");
@@ -75,11 +89,11 @@ public class Generator_Prototype : MonoBehaviour, IInteractable, ILookAtInfo
     // Same check as HasEnoughEnergy, without its out-of-power effects. Safe to poll.
     public bool HasEnergyFor(float amount)
     {
-        return currentEnergy - amount >= 0;
+        return !IsBroken && currentEnergy - amount >= 0;
     }
     public bool HasEnoughEnergy(float amount)
     {
-        if (currentEnergy - amount >= 0) return true;
+        if (!IsBroken && currentEnergy - amount >= 0) return true;
         else
         {
             onInsufficientEnergyEvent?.Invoke();

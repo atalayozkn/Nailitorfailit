@@ -38,6 +38,12 @@ public class MpPauseHotkey_MP : MonoBehaviour
         MpPauseButtons_MP.EnsureBuilt(menu);
         MpPauseStyle_MP.Update(menu);
 
+        if (VersusResultScreen.IsOpen)
+        {
+            if (GamePauseManager.Instance != null && GamePauseManager.Instance.IsPaused) menu.Resume();
+            return;
+        }
+
         if (ChatUI.IsAnyOpen || ChatUI.EscapeHandledRecently) return;
         if (TextInputFocused()) return;
 

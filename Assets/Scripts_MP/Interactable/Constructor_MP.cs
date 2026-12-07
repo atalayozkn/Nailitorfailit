@@ -92,7 +92,8 @@ public class Constructor_MP : NetworkBehaviour, IInteractionNetworkProxy
         return target != null ? target.GetComponent<ObjectHealth>() : null;
     }
 
-    // Server: remember a build that did not pass through ServerHandle, so late clients still get it.
+    // Server: the synced value follows the real slot, both ways: built without passing through ServerHandle, or emptied
+    // again because the tile broke (clients would otherwise keep rebuilding it and count it as finished).
     private float nextServerPollAt;
 
     private void ServerPollBuilt()
@@ -100,7 +101,31 @@ public class Constructor_MP : NetworkBehaviour, IInteractionNetworkProxy
         if (constructor == null || Time.unscaledTime < nextServerPollAt) return;
         nextServerPollAt = Time.unscaledTime + 0.5f;
 
-        if (builtType < 0 && constructor.IsBuilt()) builtType = (int)constructor.GetAcceptedType();
+        int now = constructor.IsBuilt() ? (int)constructor.GetAcceptedType() : -1;
+        if (now != builtType) builtType = now;
+    }
+
+    // Client: the slot is empty on the server but still holds a tile here (this copy missed the hit that broke it). The
+    // wait is longer than the break animation, so a tile that is already on its way out is left alone.
+    private const float StaleTileSeconds = 4f;
+    private float staleSince = -1f;
+
+    private void ClientDropStaleTile()
+    {
+        GameObject tile = builtType < 0 && constructor.IsBuilt() ? constructor.GetActiveTile() : null;
+        if (tile == null)
+        {
+            staleSince = -1f;
+            return;
+        }
+
+        if (staleSince < 0f) staleSince = Time.unscaledTime;
+        if (Time.unscaledTime - staleSince < StaleTileSeconds) return;
+        staleSince = -1f;
+
+        bool counted = tile.TryGetComponent(out IBuildableTile buildable) && buildable.IsBuildComplete;
+        constructor.RequestClosure(tile);
+        if (!counted) constructor.ReportCompletion(); // it was never counted, give back what closing took
     }
 
     private void Update()
@@ -113,6 +138,7 @@ public class Constructor_MP : NetworkBehaviour, IInteractionNetworkProxy
 
         // Placed on the host, not here yet.
         if (builtType >= 0) MpSharedCompat.ApplyConstructorBuiltOnClient(constructor, (CarriableType)builtType);
+        ClientDropStaleTile();
     }
 
     // Tiles have their own proxy (Tile_MP); what reaches this one is the constructor itself: placing the tile.

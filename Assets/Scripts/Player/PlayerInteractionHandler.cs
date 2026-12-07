@@ -436,6 +436,29 @@ public class PlayerInteractionHandler : MonoBehaviour
         if (!UsesInventory || index < 0 || index >= InventorySize || index == activeSlot) return;
         ApplySlotSelection(index);
     }
+    // Multiplayer: this copy drifted from the server's (which item sits in which slot, which slot is in hand), take the
+    // server's layout over as it is.
+    public void ForceNetworkedLayout(CarriableObject_SP[] items, int active)
+    {
+        if (items == null || items.Length != InventorySize || active < 0 || active >= InventorySize) return;
+
+        for (int i = 0; i < InventorySize; i++)
+        {
+            if (slots[i] != null && System.Array.IndexOf(items, slots[i]) < 0) slots[i].SetStowed(false);
+        }
+
+        for (int i = 0; i < InventorySize; i++)
+        {
+            slots[i] = items[i];
+            if (items[i] != null) items[i].SetStowed(i != active);
+        }
+
+        activeSlot = active;
+        currentCarriable = null;
+
+        if (slots[active] != null) RegisterCarriedObject(slots[active]);
+        else ClearCarriedObject();
+    }
     private void ApplySlotSelection(int index)
     {
         if (currentCarriable != null) currentCarriable.SetStowed(true);

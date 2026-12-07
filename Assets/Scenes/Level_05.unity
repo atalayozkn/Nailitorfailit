@@ -10704,7 +10704,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 536789192}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 49b674a151c38414bbef10ca907484d7, type: 3}
   m_Name: 
@@ -10723,7 +10723,9 @@ MonoBehaviour:
   oilTruckInterval: {x: 25, y: 40}
   oilTruckFirstDelay: -1
   oilTruckRetryDelay: 0.5
-  spawnPoints: []
+  spawnPoints:
+  - {fileID: 370380140}
+  - {fileID: 1038579436}
   snapToGround: 1
   groundMask:
     serializedVersion: 2

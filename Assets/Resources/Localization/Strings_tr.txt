@@ -15,7 +15,6 @@ Dance	Dans
 Throw	Fırlat
 You'll Nail It Next Time	Bir dahaki sefere başaracaksın
 Menu	Menü
-Congrats!! You have completed the tutorial level. You may continue with	Tebrikler!! Eğitim bölümünü tamamladın. Şununla devam edebilirsin:
 Emote	İfade
 Settings	Ayarlar
 Fail it!!!	Başaramadın!!!
@@ -208,13 +207,13 @@ You lose	Kaybettin
 Pets	Evcil Hayvanlar
 # Info popups
 Level 1 - Your first house	Seviye 1 - İlk evin
-Build the whole floor of a wooden house before the timer runs out	Süre dolmadan ahşap bir evin tüm zeminini inşa et
+Build the whole floor of a wooden house before the timer runs out.\n\nEvery finished room gives you extra time and money.	Süre dolmadan ahşap bir evin tüm zeminini inşa et.\n\nBiten her oda sana ek süre ve para verir.
 Plan your budget	Bütçeni planla
 Money is tight! The colored outlines on the ground show each room. <b>Bigger rooms pay more</b>, but you start with only enough money to finish a <b>small room</b>.\n\nBuild the <b>small rooms first</b> and use their pay to buy the <b>Oil</b> the big room needs. Start with the big room and you will run out of power before it is done.	Para az! Yerdeki renkli çizgiler odaları gösterir. <b>Büyük odalar daha çok kazandırır</b>, ama sadece bir <b>küçük odayı</b> bitirecek kadar parayla başlarsın.\n\nÖnce <b>küçük odaları</b> yap ve kazancınla büyük odanın ihtiyaç duyduğu <b>Yağ</b>'ı satın al. Büyük odayla başlarsan iş bitmeden enerjin tükenir.
 Shops	Dükkanlar
-Shop stands sell useful items. Walk up to one and press <b>E</b> to buy it (you need enough money)	Dükkan tezgahlarında işe yarar eşyalar satılır. Yanına gidip <b>E</b> tuşuna basarak satın al (yeterli paran olmalı)
+Shop stands sell useful items. Walk up to one and press <b>E</b> to buy it (you need enough money):\n\n<b>Energy Drink</b> - refills your stamina.\n<b>Oil</b> - refuels a station's generator.\n<b>Pet Food</b> - keeps your dog happy.	Dükkan tezgahlarında işe yarar eşyalar satılır. Yanına gidip <b>E</b> tuşuna basarak satın al (yeterli paran olmalı):\n\n<b>Enerji İçeceği</b> - dayanıklılığını yeniler.\n<b>Yağ</b> - istasyonun jeneratörünü doldurur.\n<b>Mama</b> - köpeğini mutlu eder.
 Power your stations	İstasyonlarına güç ver
-Every station runs on its own generator. When a station's power bar is empty it stops working	Her istasyon kendi jeneratörüyle çalışır. Bir istasyonun güç çubuğu boşalınca çalışmayı durdurur
+Every station runs on its own generator. When a station's power bar is empty it stops working.\n\nCarry <b>Oil</b> to the station and press <b>E</b> to refuel it.	Her istasyon kendi jeneratörüyle çalışır. Bir istasyonun güç çubuğu boşalınca çalışmayı durdurur.\n\n<b>Yağı</b> istasyona götür ve doldurmak için <b>E</b> tuşuna bas.
 Watch the road!	Yola dikkat!
 Cars don't stop for builders. Look both ways before crossing - getting hit knocks you down and costs you precious time.	Arabalar inşaatçılar için durmaz. Karşıdan geçmeden önce iki yana bak - çarpılırsan yere düşersin ve değerli zamanını kaybedersin.
 Move like a pro	Profesyonel gibi hareket et
@@ -232,15 +231,15 @@ Don't walk through the flames. Fire spreads to the wooden tiles next to it, so r
 Level 3 - Brick tiles	Seviye 3 - Tuğla karolar
 Some rooms now need <b>brick</b> floors. Brick tiles are made in a new station: the <b>Mixer</b>.	Bazı odalar artık <b>tuğla</b> zemin istiyor. Tuğla karolar yeni bir istasyonda yapılır: <b>Karıştırıcı</b>.
 Using the Mixer	Karıştırıcıyı kullanmak
-The Mixer has <b>two</b> interaction points	Karıştırıcının <b>iki</b> etkileşim noktası var
+The Mixer has <b>two</b> interaction points:\n\n<b>The drum</b> - carry a material to it and press <b>E</b> to put it inside.\n<b>The handle</b> - press <b>E</b> to mix what's inside.	Karıştırıcının <b>iki</b> etkileşim noktası var:\n\n<b>Tambur</b> - malzemeyi götür ve içine koymak için <b>E</b> tuşuna bas.\n<b>Kol</b> - içindekileri karıştırmak için <b>E</b> tuşuna bas.
 Mixer formula	Karıştırıcı tarifi
-<b>Brick tile = Brick + Brick + Cement</b	<b>Tuğla karo = Tuğla + Tuğla + Çimento</b
+<b>Brick tile = Brick + Brick + Cement</b>\n\nThe order doesn't matter. Grab Brick and Cement from their piles, fill the drum, then turn the handle. A wrong mix won't work.	<b>Tuğla karo = Tuğla + Tuğla + Çimento</b>\n\nSıra önemli değil. Tuğla ve çimentoyu yığınlarından al, tamburu doldur, sonra kolu çevir. Yanlış karışım işe yaramaz.
 Keep it powered	Gücünü açık tut
 Like every station, the Mixer has its own generator. If it runs out of power, refuel it with Oil from the shop.	Her istasyon gibi Karıştırıcının da kendi jeneratörü var. Gücü biterse dükkandan Yağ alarak yeniden doldur.
 Level 4 - Glass tiles	Seviye 4 - Cam karolar
 Glass is here! Take raw glass from the <b>Glass</b> pile and process it at the <b>Wood Cutter</b>, just like wood.	Cam geldi! Ham camı <b>Cam</b> yığınından al ve tıpkı ahşap gibi <b>Tahta Kesici</b>'de işle.
 Handle with care	Dikkatli taşı
-Finished glass tiles are fragile. Standing on them puts pressure on the glass and slowly cracks it	Bitmiş cam karolar kırılgandır. Üzerlerinde durmak cama baskı yapar ve yavaşça çatlatır
+Finished glass tiles are fragile. Standing on them puts pressure on the glass and slowly cracks it.\n\nDon't linger on glass floors - cracked tiles break and have to be built again.	Bitmiş cam karolar kırılgandır. Üzerlerinde durmak cama baskı yapar ve yavaşça çatlatır.\n\nCam zeminde oyalanma - çatlayan karolar kırılır ve yeniden yapılması gerekir.
 Level 5 - Leaking pipes	Seviye 5 - Sızdıran borular
 Old water pipes run under this house. Every now and then one bursts and floods the floor around it.\n\nA pipe <b>drips</b> before it bursts. Press <b>E</b> on it to fix it - you can still fix it while it sprays.	Bu evin altından eski su boruları geçiyor. Ara sıra biri patlar ve çevresindeki zemini su basar.\n\nBir boru patlamadan önce <b>damlatır</b>. Tamir etmek için üzerine <b>E</b> bas - püskürürken de tamir edebilirsin.
 Wet floors	Islak zeminler
@@ -255,6 +254,30 @@ You build houses, one floor tile at a time.\n\nThis short tutorial teaches the b
 Meet your dog!	Köpeğinle tanış!
 This yard is now home to your dog. A happy dog is a real helper on the job: it digs up useful items for you, patrols the site and warns you about hazards.	Bu bahçe artık köpeğinin evi. Mutlu bir köpek işte gerçek bir yardımcıdır: senin için işe yarar eşyalar kazar, şantiyede devriye gezer ve seni tehlikelerden haberdar eder.
 Keep it happy	Onu mutlu tut
-Your dog has three needs	Köpeğinin üç ihtiyacı var
+Your dog has three needs:\n\n<b>Hunger</b> - put Pet Food in its bowl.\n<b>Affection</b> - pet it and play with it.\n<b>Energy</b> - let it rest and sleep.\n\nThe better these are, the more it helps you.	Köpeğinin üç ihtiyacı var:\n\n<b>Açlık</b> - kabına mama koy.\n<b>Sevgi</b> - onu sev ve onunla oyna.\n<b>Enerji</b> - dinlenmesine ve uyumasına izin ver.\n\nBunlar ne kadar iyiyse sana o kadar çok yardım eder.
 Careful!	Dikkat!
-A hungry, ignored or tired dog gets grumpy. It can turn aggressive and get in your way instead of helping - and it chases the MailMan off before he delivers	Aç, ihmal edilmiş veya yorgun bir köpek huysuzlanır. Saldırganlaşıp yardım etmek yerine yoluna çıkabilir - ayrıca Postacı'yı mektup bırakmadan kovalar
+A hungry, ignored or tired dog gets grumpy. It can turn aggressive and get in your way instead of helping - and it chases the MailMan off before he delivers.\n\nCheck on your dog between jobs!	Aç, ihmal edilmiş veya yorgun bir köpek huysuzlanır. Saldırganlaşıp yardım etmek yerine yoluna çıkabilir - ayrıca Postacı'yı mektup bırakmadan kovalar.\n\nİşlerin arasında köpeğine göz at!
+Together - one house, one team	Birlikte - tek ev, tek takım
+Build one house <b>as a team</b> before the timer runs out.\n\nEvery finished room gives extra time and money.	Süre bitmeden bir evi <b>takım olarak</b> kurun.\n\nBiten her oda ek süre ve para verir.
+Teamwork	Takım oyunu
+You share <b>one wallet</b> and one dog.\n\nPass materials to your teammate: press <b>X</b> and pick <b>Throw</b>.	<b>Cüzdan</b> ve köpek ortak.\n\nMalzemeyi arkadaşına ver: <b>X</b> tuşuna bas ve <b>Fırlat</b>'ı seç.
+Compete - build faster	Rekabet - daha hızlı kur
+Each player builds their <b>own house</b>. Finish first to win.\n\nWhen the time is up, the higher percentage wins.	Herkes <b>kendi evini</b> kurar. İlk bitiren kazanır.\n\nSüre dolarsa yüzdesi yüksek olan kazanır.
+Sabotage	Sabotaj
+Buy a bat and press <b>Q</b> to hit your rival or break their <b>generator</b>.\n\nRepair a broken generator with <b>E</b>.	Sopa al ve <b>Q</b> ile rakibine vur ya da <b>jeneratörünü</b> boz.\n\nBozulan jeneratörü <b>E</b> ile tamir et.
+Return to the main menu to join your friend's lobby	Arkadaşının lobisine katılmak için ana menüye dön
+Broken	Bozuk
+Repair ({0}/{1})	Tamir et ({0}/{1})
+GENERATOR BROKEN	JENERATÖR BOZUK
+YOU	SEN
+RIVAL	RAKİP
+Help us fix bugs?	Hataları düzeltmemize yardım eder misin?
+If you agree, the game sends error reports, warnings and performance numbers (frame rate, ping, graphics card) to the developers. Your name and Steam ID are removed.\n\nYou can change this any time in Settings.	Kabul edersen oyun hata raporlarını, uyarıları ve performans bilgilerini (kare hızı, ping, ekran kartı) geliştiricilere gönderir. Adın ve Steam kimliğin silinir.\n\nBunu istediğin zaman Ayarlar'dan değiştirebilirsin.
+No thanks	Hayır, teşekkürler
+Send reports	Raporları gönder
+Error Reports	Hata Raporları
+DRAW	BERABERE
+House built	Evin biten kısmı
+Play again (host)	Tekrar oyna (host)
+Tutorial Complete!	Eğitim Tamamlandı!
+Congrats! You have completed the tutorial. You are ready to build your first house.	Tebrikler! Eğitimi tamamladın. İlk evini kurmaya hazırsın.

@@ -150,9 +150,17 @@ public class VersusBat : MonoBehaviour
             // Walls, trees and other big objects no longer wear the bat out: only a player in front of it counts.
         }
 
+        // No player in front: the rival's generator can be smashed instead.
+        uint generator = 0;
+        if (victim == 0 && VersusMatch.Instance != null)
+        {
+            generator = VersusMatch.Instance.FindRivalGenerator(body, ReachMeters);
+            if (generator != 0) hit = true;
+        }
+
         InteractionDebug.Log($"[BAT] swing: colliders={count} victim={(victim != 0 ? victim.ToString() : "none")} hit={hit} versusMatch={(VersusMatch.Instance != null)}");
 
-        if (VersusMatch.Instance != null) VersusMatch.Instance.ReportBatSwing(this, victim, hit);
+        if (VersusMatch.Instance != null) VersusMatch.Instance.ReportBatSwing(this, victim, hit, generator);
         else ApplySwing(hit, hit ? Durability - 1 : Durability);
     }
 

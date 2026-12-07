@@ -174,6 +174,10 @@ public class SettingsMenu : MonoBehaviour
         AddChoice(language, 0, "Language", () => 2, () => (int)Localization.Current, i => Localization.Set((GameLanguage)i), i => Localization.LanguageName((GameLanguage)i));
         }
 
+        // Privacy: error reports and performance numbers (TelemetryConsent). "Defaults" does not touch this choice.
+        var privacyPage = pages[Localization.Enabled ? 3 : 0].transform;
+        AddChoice(privacyPage, Localization.Enabled ? 1 : 3, "Error Reports", () => 2, () => TelemetryConsent.Granted ? 1 : 0, i => TelemetryConsent.Set(i == 1), i => GameSettings.OnOffNames[i]);
+
         var reset = CreateButton("ResetButton", board.transform, "Defaults", GameSettings.ResetToDefaults);
         Anchor(reset.rectTransform, ResetButtonArea);
         var back = CreateButton("BackButton", board.transform, "Back", Close);

@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class GameHUD_MP : MonoBehaviour
 {
+    private static GameObject endScreen;
+    // True while the victory / defeat screen is up (it needs the mouse).
+    public static bool EndScreenOpen => VersusResultScreen.IsOpen || (endScreen != null && endScreen.activeInHierarchy);
+
     [Header("Referanslar (ayni prefab icinde)")]
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private GameObject gameEndPanel;
@@ -201,6 +205,7 @@ public class GameHUD_MP : MonoBehaviour
         bool useTally = tally != null && ScoreManager.Instance != null;
 
         if (gameEndPanel != null) gameEndPanel.SetActive(true);
+        endScreen = gameEndPanel;
         if (victoryPanel != null) victoryPanel.SetActive(victory);
         if (defeatPanel != null) defeatPanel.SetActive(!victory);
 

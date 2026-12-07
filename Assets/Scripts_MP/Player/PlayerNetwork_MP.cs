@@ -541,31 +541,22 @@ namespace PlayerScripts
             if (Time.time < emoteThrowAt) return;
 
             emoteThrowAt = float.MaxValue; // once per emote
+            // Which item is thrown is decided HERE, before the hand is emptied. The server used to look it up itself: for the
+            // host the hand was already empty by then, so with a filled inventory it threw whichever carried item it found first
+            // (a stowed one) and the item that had been in the hand came back out of nowhere.
+            NetworkIdentity thrownItem = held.GetComponent<NetworkIdentity>();
             handler.ClearCarriedObject();  // the SP state now finds nothing to throw
             InteractionDebug.Log($"[MP-EMOTE] throwing '{held.name}' (server={isServer}).");
-            CmdThrowCarried(transform.forward);
+            CmdThrowCarried(thrownItem, transform.forward);
         }
 
         [Command]
-        private void CmdThrowCarried(Vector3 direction)
+        private void CmdThrowCarried(NetworkIdentity item, Vector3 direction)
         {
             InteractionDebug.Log($"[MP-EMOTE] CmdThrowCarried on the server for '{name}'.");
-            // The item in hand flies off; stowed ones (same carrier) stay in the inventory.
-            PlayerInteractionHandler handler = interaction != null ? interaction : GetComponent<PlayerInteractionHandler>();
-            ItemScript.CarriableObject_SP held = handler != null ? handler.GetCurrentCarriable() : null;
-
-            if (held != null && held.TryGetComponent(out CarriableObject_MP heldMp) && heldMp.Carrier == netIdentity)
-            {
-                heldMp.ServerThrow(netIdentity, direction);
-                return;
-            }
-
-            foreach (CarriableObject_MP item in FindObjectsByType<CarriableObject_MP>(FindObjectsSortMode.None))
-            {
-                if (item.Carrier != netIdentity) continue;
-                item.ServerThrow(netIdentity, direction);
-                return;
-            }
+            // Only the named item flies off, and only if this player really carries it; stowed ones stay in the inventory.
+            if (item != null && item.TryGetComponent(out CarriableObject_MP carriable) && carriable.Carrier == netIdentity)
+                carriable.ServerThrow(netIdentity, direction);
         }
 
         #endregion

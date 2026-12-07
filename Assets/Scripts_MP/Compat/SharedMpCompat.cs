@@ -559,6 +559,7 @@ public static class MpSharedCompat
         float processCost = GetField(mixer, "processCost", 0f);
 
         if (generator == null || !generator.HasEnoughEnergy(processCost)) return;
+        generator.ConsumeEnergy(processCost);
 
         DestroyStoredItems(mixer, requester);
         SpawnMixerProduct(mixer, matchedFormula);

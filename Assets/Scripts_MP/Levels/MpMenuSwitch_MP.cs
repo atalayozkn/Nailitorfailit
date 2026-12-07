@@ -193,6 +193,15 @@ public class MpMenuSwitch_MP : MonoBehaviour
         if (socialPlate != null) socialPlate.anchoredPosition = socialPlateHome + lift;
     }
 
+    // A Steam invite accepted while the singleplayer menu is showing: bring the multiplayer panel up first.
+    // False when this is not the main menu scene (no switcher here).
+    public static bool OpenIfPresent()
+    {
+        if (instance == null || instance.mpPanel == null) return false;
+        if (!instance.mpPanel.activeSelf) instance.Open();
+        return true;
+    }
+
     public static void CloseIfPresent()
     {
         if (instance != null) instance.Close();

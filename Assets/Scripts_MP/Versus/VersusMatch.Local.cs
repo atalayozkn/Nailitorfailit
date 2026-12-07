@@ -93,6 +93,12 @@ public partial class VersusMatch
             return true;
         }
 
+        if (target is Generator_Prototype generator && generator.IsBroken)
+        {
+            RequestGeneratorRepair(player, generator);
+            return true;
+        }
+
         if (target is TelegraphedHazard hazard)
         {
             for (int i = 0; i < sides.Length; i++)

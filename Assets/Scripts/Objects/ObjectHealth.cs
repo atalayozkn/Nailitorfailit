@@ -78,6 +78,8 @@ public class ObjectHealth : MonoBehaviour
     }
     private void DeactivateObject()
     {
+        // The brick and glass floor tile prefabs have no constructor assigned here: they sit under it.
+        if (connectedConstructor == null) connectedConstructor = GetComponentInParent<Constructor>(true);
         connectedConstructor.RequestClosure(gameObject); //Ölürken kapatıyoruz, Silmiyoruz.
     }
     public int MaxHealth => maxHealth;

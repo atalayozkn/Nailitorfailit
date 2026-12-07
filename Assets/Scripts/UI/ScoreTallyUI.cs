@@ -28,6 +28,11 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
     [Tooltip("Space between the stacked Next Level / Retry / Main Menu buttons, in panel units.")]
     [SerializeField] private float buttonGap = 12f;
     private const string MainMenuButtonName = "Button_MainMenu";
+    private const string SocialRowName = "SocialMedia_Buttons";
+    private const float SocialRowHeight = 60f;
+    private const float ScreenMargin = 16f;
+    // Bottom edge of the screen in the end screen's own units (it is shrunk and moved aside), set before the buttons are laid out.
+    private static float stackBottom = -840f;
 
     [Header("Timing")]
     [SerializeField] private float rowSlideTime = 0.22f;
@@ -116,6 +121,13 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
 
     private void AddLevelButtons(bool isVictory)
     {
+        Canvas canvas = GetComponentInParent<Canvas>(true);
+        if (canvas != null)
+        {
+            float halfHeight = ((RectTransform)canvas.rootCanvas.transform).rect.height * 0.5f;
+            stackBottom = -(halfHeight - ScreenMargin + endScreenPosition.y) / endScreenScale;
+        }
+
         if (NetworkModeHelper.IsNetworked && NetworkedButtons != null)
         {
             NetworkedButtons(hiddenChildren, isVictory);
@@ -133,23 +145,54 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
             Button menuButton = FindButton(child.transform, MainMenuButtonName);
             if (menuButton == null) continue;
 
-            RectTransform menuRect = (RectTransform)menuButton.transform;
-            Vector2 slot = menuRect.anchoredPosition;
-            float step = menuRect.rect.height * menuRect.localScale.y + buttonGap;
             List<Button> panelButtons = new List<Button>();
 
             if (hasNext) panelButtons.Add(CloneButton(menuButton, "Button_NextLevel", "Next Level", () => GameManager.Instance.PlayLevel(levelIndex + 1)));
             panelButtons.Add(CloneButton(menuButton, "Button_Retry", "Retry", () => GameManager.Instance.PlayLevel(levelIndex)));
             panelButtons.Add(menuButton);
 
+            LayoutStack(panelButtons, buttonGap);
+
             for (int i = 0; i < panelButtons.Count; i++)
             {
-                ((RectTransform)panelButtons[i].transform).anchoredPosition = slot - new Vector2(0f, step * i);
-                CenterLabel(panelButtons[i]);
                 // A scene load takes a moment to fade out; one click is enough.
                 panelButtons[i].onClick.AddListener(() => { foreach (Button b in panelButtons) b.interactable = false; });
             }
         }
+    }
+
+    // Stacks the buttons downwards from the last one's spot (the panel's Main Menu button), with the social icons under
+    // them. A long stack gets smaller buttons (same label size) so that nothing leaves the screen.
+    public static void LayoutStack(IReadOnlyList<Button> stack, float gap)
+    {
+        int count = stack.Count;
+        RectTransform menuRect = (RectTransform)stack[count - 1].transform;
+        Vector2 slot = menuRect.anchoredPosition;
+        float height = menuRect.rect.height * menuRect.localScale.y;
+        float top = slot.y + height * 0.5f;
+
+        Transform social = menuRect.parent.Find(SocialRowName);
+        float socialSpace = social != null && social.childCount > 0 ? SocialRowHeight + gap : 0f;
+        float fit = Mathf.Min(1f, (top - stackBottom - socialSpace - gap * (count - 1)) / (height * count));
+
+        for (int i = 0; i < count; i++)
+        {
+            RectTransform rect = (RectTransform)stack[i].transform;
+            rect.sizeDelta *= fit;
+            rect.anchoredPosition = new Vector2(slot.x, top - height * fit * (i + 0.5f) - gap * i);
+            CenterLabel(stack[i]);
+            FitLabel(stack[i]);
+        }
+
+        if (socialSpace <= 0f) return;
+
+        // The icons sit off the row's own centre, so move the row by where they are.
+        Vector3 icons = Vector3.zero;
+        foreach (Transform icon in social) icons += icon.localPosition;
+        icons /= social.childCount;
+
+        Vector2 target = new Vector2(slot.x, top - (height * fit + gap) * count - SocialRowHeight * 0.5f);
+        ((RectTransform)social).anchoredPosition += target - (Vector2)(social.localPosition + icons);
     }
 
     // The Main Menu label was hand-placed off centre (uneven margins, sideways offset); every stacked button gets a centred one.
@@ -164,6 +207,19 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
         text.margin = new Vector4(0f, margin.y, 0f, margin.w);
         text.horizontalAlignment = HorizontalAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.NoWrap;
+    }
+
+    // A long label ("Back to lobby (host)") shrinks instead of sticking out of a smaller button.
+    private static void FitLabel(Button button)
+    {
+        TMP_Text text = button.GetComponentInChildren<TMP_Text>(true);
+        if (text == null) return;
+
+        float side = ((RectTransform)button.transform).rect.width * 0.06f;
+        text.margin = new Vector4(side, text.margin.y, side, text.margin.w);
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = text.fontSize * 0.5f;
+        text.enableAutoSizing = true;
     }
 
     private static Button FindButton(Transform root, string buttonName)

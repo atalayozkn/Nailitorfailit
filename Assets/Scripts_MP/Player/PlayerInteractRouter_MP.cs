@@ -8,24 +8,32 @@ using UnityEngine.SceneManagement;
 
 public class PlayerInteractRouter_MP : NetworkBehaviour
 {
-    [Tooltip("Per-player dog bowl. Filled on the host, replicated to everyone.")]
+    [Tooltip("Per-player dog bowl. The owner's machine runs the dog, so it owns the number; everyone else copies it.")]
     [SyncVar(hook = nameof(OnBowlFoodChanged))]
     private int bowlFood = -1;
 
     private FoodBowl cachedBowl;
+    private int reportedFood = -1;
+    private float nextReportAt;
+
+    // This component sits on the body, the dog and its bowl are under a sibling: always search the whole package.
+    private FoodBowl PackageBowl => cachedBowl != null ? cachedBowl : cachedBowl = netIdentity.GetComponentInChildren<FoodBowl>(true);
 
     public void RequestInteract(Component interactable)
     {
         if (interactable == null) return;
 
+        // Every player package has the same name, so a target inside one is addressed by its identity plus the path under it.
+        NetworkIdentity holder = interactable.GetComponentInParent<NetworkIdentity>(true);
+        uint holderId = holder != null ? holder.netId : 0;
         string sceneName = interactable.gameObject.scene.name;
-        string path = PathOf(interactable.transform);
+        string path = PathOf(interactable.transform, holderId != 0 ? holder.transform : null);
 
         InteractionDebug.Log($"[{name}] player-routed interact: '{interactable.name}' " +
                              $"({sceneName} :: {path})");
 
-        if (isServer) ServerRoute(sceneName, path, netIdentity);
-        else CmdRequestInteract(sceneName, path);
+        if (isServer) ServerRoute(holderId, sceneName, path, netIdentity);
+        else CmdRequestInteract(holderId, sceneName, path);
     }
 
     public void RequestFeedBowl(FoodBowl bowl)
@@ -37,35 +45,18 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
     }
 
     [Command]
-    private void CmdRequestInteract(string sceneName, string path) => ServerRoute(sceneName, path, netIdentity);
+    private void CmdRequestInteract(uint holderId, string sceneName, string path) => ServerRoute(holderId, sceneName, path, netIdentity);
 
     [Command]
     private void CmdRequestFeedBowl() => ServerFeedBowl(netIdentity);
 
     [Server]
-    private void ServerRoute(string sceneName, string path, NetworkIdentity requester)
+    private void ServerRoute(uint holderId, string sceneName, string path, NetworkIdentity requester)
     {
-        if (string.IsNullOrEmpty(path))
-        {
-            InteractionDebug.Log("player-routed interact: empty path, ignored.");
-            return;
-        }
-
-        Scene scene = SceneManager.GetSceneByName(sceneName);
-        if (!scene.IsValid())
-        {
-            InteractionDebug.Log($"player-routed interact: scene '{sceneName}' is not loaded, ignored.");
-            return;
-        }
-
-        Transform target = FindByPath(scene, path);
-
-        if (target == null) target = FindByPathTail(scene, path);
-
+        Transform target = Resolve(holderId, sceneName, path);
         if (target == null)
         {
-            InteractionDebug.Log($"player-routed interact: '{path}' not found in '{sceneName}' " +
-                                 $"(also searched by path tail), ignored.");
+            InteractionDebug.Log($"player-routed interact: '{path}' (holder {holderId}) not found in '{sceneName}', ignored.");
             return;
         }
 
@@ -77,12 +68,17 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
             return;
         }
 
-        if (target.TryGetComponent(out FoodBowl _))
+        // The bowl and the dog belong to one player's package (in Together there is only the host's): that package's own
+        // router handles them, whoever pressed.
+        bool isBowl = target.TryGetComponent(out FoodBowl _);
+        if (isBowl || target.TryGetComponent(out DogInteractionHelper _))
         {
-            // The bowl that was pressed belongs to one player's package (in Together there is only the host's): its own
-            // router keeps the food, whoever fills it.
-            PlayerInteractRouter_MP owner = target.GetComponentInParent<PlayerInteractRouter_MP>(true);
-            (owner != null ? owner : this).ServerFeedBowl(requester, true);
+            NetworkIdentity package = target.GetComponentInParent<NetworkIdentity>(true);
+            PlayerInteractRouter_MP owner = package != null ? package.GetComponentInChildren<PlayerInteractRouter_MP>(true) : null;
+            if (owner == null) owner = this;
+
+            if (isBowl) owner.ServerFeedBowl(requester, true);
+            else if (owner.connectionToClient != null) owner.TargetPetDog();
             return;
         }
 
@@ -99,7 +95,7 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
     [Server]
     public void ServerFeedBowl(NetworkIdentity requester, bool ownBowl = false)
     {
-        FoodBowl bowl = ownBowl ? GetComponentInChildren<FoodBowl>(true) : ResolveBowlFor(requester);
+        FoodBowl bowl = ownBowl ? PackageBowl : ResolveBowlFor(requester);
         if (bowl == null)
         {
             Debug.LogError($"PlayerInteractRouter_MP: no FoodBowl found for " +
@@ -121,6 +117,13 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
             return;
         }
 
+        int current = bowlFood < 0 ? bowl.GetCurrentFood() : bowlFood;
+        if (current >= bowl.GetMaxFood())
+        {
+            InteractionDebug.Log("ServerFeedBowl: refused - the bowl is full.");
+            return;
+        }
+
         if (carried.TryGetComponent(out CarriableObject_MP carriableMp))
             carriableMp.ServerConsumeNetworked(requester);
         else
@@ -128,52 +131,96 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
 
         if (handler != null) handler.ClearCarriedObject();
 
-        int current = bowlFood < 0 ? bowl.GetCurrentFood() : bowlFood;
-        bowlFood = Mathf.Clamp(current + bowl.GetPerFillAmount(), 0, bowl.GetMaxFood());
+        bowlFood = Mathf.Min(current + bowl.GetPerFillAmount(), bowl.GetMaxFood());
+        if (connectionToClient != null) TargetAddFood(bowl.GetPerFillAmount());
 
         InteractionDebug.Log($"ServerFeedBowl: bowl now {bowlFood}/{bowl.GetMaxFood()}");
     }
 
-    public override void OnStartServer()
+    // The owner's bowl is the real one: add there, Update reports the new level.
+    [TargetRpc]
+    private void TargetAddFood(int amount)
     {
-        base.OnStartServer();
-
-        FoodBowl bowl = ResolveBowlFor(netIdentity);
-        if (bowl != null) bowlFood = bowl.GetCurrentFood();
+        if (PackageBowl == null) return;
+        PackageBowl.ApplyNetworkedFood(PackageBowl.GetCurrentFood() + amount);
+        reportedFood = -1;
     }
+
+    [TargetRpc]
+    private void TargetPetDog()
+    {
+        DogInteractionHelper dog = netIdentity.GetComponentInChildren<DogInteractionHelper>(true);
+        if (dog != null) dog.OnInteract();
+    }
+
+    // The dog eats on its owner's machine only, so that machine tells the others how full the bowl is.
+    private void Update()
+    {
+        if (!isOwned || Time.unscaledTime < nextReportAt) return;
+        nextReportAt = Time.unscaledTime + 0.25f;
+
+        if (PackageBowl == null) return;
+        int food = PackageBowl.GetCurrentFood();
+        if (food == reportedFood) return;
+        reportedFood = food;
+
+        if (isServer) bowlFood = food;
+        else CmdReportBowlFood(food);
+    }
+
+    [Command]
+    private void CmdReportBowlFood(int food) => bowlFood = food;
 
     private void OnBowlFoodChanged(int oldValue, int newValue)
     {
-        if (newValue < 0) return;
+        if (newValue < 0 || isOwned) return;
 
-        FoodBowl bowl = cachedBowl != null ? cachedBowl : (cachedBowl = GetComponentInChildren<FoodBowl>(true));
-        if (bowl != null) bowl.ApplyNetworkedFood(newValue);
+        if (PackageBowl != null) PackageBowl.ApplyNetworkedFood(newValue);
     }
 
     private FoodBowl ResolveBowlFor(NetworkIdentity requester)
     {
-
         if (requester != null)
         {
             FoodBowl owned = requester.GetComponentInChildren<FoodBowl>(true);
             if (owned != null) return owned;
         }
 
-        return GetComponentInChildren<FoodBowl>(true);
+        return PackageBowl;
+    }
+
+    private static Transform Resolve(uint holderId, string sceneName, string path)
+    {
+        if (holderId != 0)
+        {
+            if (!NetworkServer.spawned.TryGetValue(holderId, out NetworkIdentity holder)) return null;
+            return string.IsNullOrEmpty(path) ? holder.transform : holder.transform.Find(path);
+        }
+
+        Scene scene = SceneManager.GetSceneByName(sceneName);
+        if (!scene.IsValid() || string.IsNullOrEmpty(path)) return null;
+
+        Transform target = FindByPath(scene, path);
+        return target != null ? target : FindShopByPathTail(scene, path);
     }
 
     private static Transform FindByPath(Scene scene, string path)
     {
+        int slash = path.IndexOf('/');
+        string rootName = slash < 0 ? path : path.Substring(0, slash);
+
         foreach (GameObject root in scene.GetRootGameObjects())
         {
-            Transform found = root.transform.Find(path);
+            if (root.name != rootName) continue;
+
+            Transform found = slash < 0 ? root.transform : root.transform.Find(path.Substring(slash + 1));
             if (found != null) return found;
         }
 
         return null;
     }
 
-    private static Transform FindByPathTail(Scene scene, string path)
+    private static Transform FindShopByPathTail(Scene scene, string path)
     {
         foreach (Shop shop in UnityEngine.Object.FindObjectsByType<Shop>(
                      FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -191,17 +238,6 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
             }
         }
 
-        foreach (FoodBowl bowl in UnityEngine.Object.FindObjectsByType<FoodBowl>(
-                     FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            if (bowl == null) continue;
-            if (bowl.gameObject.scene != scene) continue;
-
-            InteractionDebug.Log($"player-routed interact: matched bowl '{bowl.name}' on " +
-                                 $"'{bowl.transform.root.name}'.");
-            return bowl.transform;
-        }
-
         return null;
     }
 
@@ -215,11 +251,13 @@ public class PlayerInteractRouter_MP : NetworkBehaviour
         return target;
     }
 
-    private static string PathOf(Transform t)
+    // Path from the scene root, or from below `stop` when given.
+    private static string PathOf(Transform t, Transform stop = null)
     {
+        if (t == stop) return string.Empty;
         var sb = new StringBuilder(t.name);
 
-        while (t.parent != null)
+        while (t.parent != null && t.parent != stop)
         {
             t = t.parent;
             sb.Insert(0, t.name + "/");
