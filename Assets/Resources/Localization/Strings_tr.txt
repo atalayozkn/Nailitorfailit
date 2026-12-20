@@ -30,6 +30,8 @@ Enter text...	Metin gir...
 Start chatting...	Sohbete başla...
 Player Count:	Oyuncu Sayısı:
 Mail bonus: +{0} s	Posta bonusu: +{0} sn
+Your dog brought you a {0}!	Köpeğin sana {0} getirdi!
+The mailman left you mail! Check your mailbox.	Postacı posta bıraktı! Posta kutuna bak.
 Player Count: {0}	Oyuncu Sayısı: {0}
 Level {0}	Seviye {0}
 Levels	Seviyeler
@@ -47,7 +49,7 @@ Color	Renk
 Create	Oluştur
 Start	Başlat
 Coming Soon	Yakında
-Oil	Yağ
+Fuel	Yakıt
 Glass	Cam
 Brick	Tuğla
 Wood	Tahta
@@ -58,7 +60,9 @@ Generator	Jeneratör
 Mailbox	Posta Kutusu
 Energy Drink	Enerji İçeceği
 Pet Food	Köpek Maması
+Pet\nFood	Köpek\nMaması
 Fire Extinguisher	Yangın Söndürücü
+Fire\nExtinguisher	Yangın\nSöndürücü
 Pipe	Boru
 Socket	Priz
 {0} Tile	{0} Karo
@@ -116,9 +120,9 @@ On	Açık
 Low	Düşük
 Medium	Orta
 High	Yüksek
-Needs oil	Yağ gerekli
+Needs fuel	Yakıt gerekli
 Already full	Zaten dolu
-Add oil	Yağ ekle
+Add fuel	Yakıt ekle
 Your hands are full	Elin dolu
 Use the ones you already have first	Önce elindekileri kullan
 Carry	Taşı
@@ -129,6 +133,7 @@ Can not process this	Bu işlenemez
 Load {0}	{0} yükle
 Already loaded	Zaten yüklü
 No power! Refuel the generator	Güç yok! Jeneratöre yakıt koy
+No power! Refuel the generator - bring Fuel to it.	Güç yok! Jeneratöre yakıt getir.
 Cut	Kes
 Needs a {0} tile	{0} karosu gerekli
 Process this material first	Önce bu malzemeyi işle
@@ -151,7 +156,7 @@ Fill	Doldur
 Collect mail	Postayı al
 No mail yet	Henüz posta yok
 Nothing to use	Kullanacak bir şey yok
-You're out of stamina!	Dayanıklılığın bitti!
+You're out of energy!	Enerjin bitti!
 You can not jump while carrying	Taşırken zıplayamazsın
 Not enough money	Yeterli paran yok
 Not enough money ({0})	Yeterli paran yok ({0})
@@ -210,11 +215,11 @@ Pets	Evcil Hayvanlar
 Level 1 - Your first house	Seviye 1 - İlk evin
 Build the whole floor of a wooden house before the timer runs out.\n\nEvery finished room gives you extra time and money.	Süre dolmadan ahşap bir evin tüm zeminini inşa et.\n\nBiten her oda sana ek süre ve para verir.
 Plan your budget	Bütçeni planla
-Money is tight! The colored outlines on the ground show each room. <b>Bigger rooms pay more</b>, but you start with only enough money to finish a <b>small room</b>.\n\nBuild the <b>small rooms first</b> and use their pay to buy the <b>Oil</b> the big room needs. Start with the big room and you will run out of power before it is done.	Para az! Yerdeki renkli çizgiler odaları gösterir. <b>Büyük odalar daha çok kazandırır</b>, ama sadece bir <b>küçük odayı</b> bitirecek kadar parayla başlarsın.\n\nÖnce <b>küçük odaları</b> yap ve kazancınla büyük odanın ihtiyaç duyduğu <b>Yağ</b>'ı satın al. Büyük odayla başlarsan iş bitmeden enerjin tükenir.
+Money is tight! The colored outlines on the ground show each room. <b>Bigger rooms pay more</b>, but you start with only enough money to finish a <b>small room</b>.\n\nBuild the <b>small rooms first</b> and use their pay to buy the <b>Fuel</b> the big room needs. Start with the big room and you will run out of power before it is done.	Para az! Yerdeki renkli çizgiler odaları gösterir. <b>Büyük odalar daha çok kazandırır</b>, ama sadece bir <b>küçük odayı</b> bitirecek kadar parayla başlarsın.\n\nÖnce <b>küçük odaları</b> yap ve kazancınla büyük odanın ihtiyaç duyduğu <b>Yakıt</b>'ı satın al. Büyük odayla başlarsan iş bitmeden enerjin tükenir.
 Shops	Dükkanlar
-Shop stands sell useful items. Walk up to one and press <b>E</b> to buy it (you need enough money):\n\n<b>Energy Drink</b> - refills your stamina.\n<b>Oil</b> - refuels a station's generator.\n<b>Pet Food</b> - keeps your dog happy.	Dükkan tezgahlarında işe yarar eşyalar satılır. Yanına gidip <b>E</b> tuşuna basarak satın al (yeterli paran olmalı):\n\n<b>Enerji İçeceği</b> - dayanıklılığını yeniler.\n<b>Yağ</b> - istasyonun jeneratörünü doldurur.\n<b>Mama</b> - köpeğini mutlu eder.
+Shop stands sell useful items. Walk up to one and press <b>E</b> to buy it (you need enough money):\n\n<b>Energy Drink</b> - refills your stamina.\n<b>Fuel</b> - refuels a station's generator.\n<b>Pet Food</b> - keeps your dog happy.	Dükkan tezgahlarında işe yarar eşyalar satılır. Yanına gidip <b>E</b> tuşuna basarak satın al (yeterli paran olmalı):\n\n<b>Enerji İçeceği</b> - dayanıklılığını yeniler.\n<b>Yakıt</b> - istasyonun jeneratörünü doldurur.\n<b>Köpek Maması</b> - köpeğini mutlu eder.
 Power your stations	İstasyonlarına güç ver
-Every station runs on its own generator. When a station's power bar is empty it stops working.\n\nCarry <b>Oil</b> to the station and press <b>E</b> to refuel it.	Her istasyon kendi jeneratörüyle çalışır. Bir istasyonun güç çubuğu boşalınca çalışmayı durdurur.\n\n<b>Yağı</b> istasyona götür ve doldurmak için <b>E</b> tuşuna bas.
+Every station runs on its own generator. When a station's power bar is empty it stops working.\n\nCarry <b>Fuel</b> to the station and press <b>E</b> to refuel it.	Her istasyon kendi jeneratörüyle çalışır. Bir istasyonun güç çubuğu boşalınca çalışmayı durdurur.\n\n<b>Yakıtı</b> istasyona götür ve doldurmak için <b>E</b> tuşuna bas.
 Watch the road!	Yola dikkat!
 Cars don't stop for builders. Look both ways before crossing - getting hit knocks you down and costs you precious time.	Arabalar inşaatçılar için durmaz. Karşıdan geçmeden önce iki yana bak - çarpılırsan yere düşersin ve değerli zamanını kaybedersin.
 Move like a pro	Profesyonel gibi hareket et
@@ -236,7 +241,7 @@ The Mixer has <b>two</b> interaction points:\n\n<b>The drum</b> - carry a materi
 Mixer formula	Karıştırıcı tarifi
 <b>Brick tile = Brick + Brick + Cement</b>\n\nThe order doesn't matter. Grab Brick and Cement from their piles, fill the drum, then turn the handle. A wrong mix won't work.	<b>Tuğla karo = Tuğla + Tuğla + Çimento</b>\n\nSıra önemli değil. Tuğla ve çimentoyu yığınlarından al, tamburu doldur, sonra kolu çevir. Yanlış karışım işe yaramaz.
 Keep it powered	Gücünü açık tut
-Like every station, the Mixer has its own generator. If it runs out of power, refuel it with Oil from the shop.	Her istasyon gibi Karıştırıcının da kendi jeneratörü var. Gücü biterse dükkandan Yağ alarak yeniden doldur.
+Like every station, the Mixer has its own generator. If it runs out of power, refuel it with Fuel from the shop.	Her istasyon gibi Karıştırıcının da kendi jeneratörü var. Gücü biterse dükkandan Yakıt alarak yeniden doldur.
 Level 4 - Glass tiles	Seviye 4 - Cam karolar
 Glass is here! Take raw glass from the <b>Glass</b> pile and process it at the <b>Wood Cutter</b>, just like wood.	Cam geldi! Ham camı <b>Cam</b> yığınından al ve tıpkı ahşap gibi <b>Tahta Kesici</b>'de işle.
 Handle with care	Dikkatli taşı
@@ -247,8 +252,8 @@ Wet floors	Islak zeminler
 Water soaks into finished tiles:\n\n<b>Wood</b> swells and turns fragile - walking on it while carrying something damages it.\n<b>Glass</b> gets slippery - you slip and drop what you're carrying.\n<b>Brick</b> doesn't mind water.\n\nTiles dry on their own after a while.	Su, bitmiş karolara işler:\n\n<b>Ahşap</b> şişer ve kırılganlaşır - üzerinde bir şey taşıyarak yürümek ona zarar verir.\n<b>Cam</b> kayganlaşır - kayıp taşıdığın şeyi düşürürsün.\n<b>Tuğla</b> sudan etkilenmez.\n\nKarolar bir süre sonra kendiliğinden kurur.
 Water + electricity	Su + elektrik
 Keep water and sockets apart! A spark electrifies the wet tiles around it, and stepping on an electrified floor is deadly.	Suyu ve prizleri birbirinden uzak tut! Bir kıvılcım çevresindeki ıslak karoları elektriklendirir ve elektrikli zemine basmak ölümcüldür.
-Oil truck!	Yağ kamyonu!
-Watch out for the <b>oil truck</b>. It hits as hard as any car, and it leaks oil along its whole lane as it drives.\n\nOil is <b>slippery</b> - step in it and you slip and drop what you're carrying. It stays for about 30 seconds.\n\nPress <b>Space</b> to jump over the oil.	<b>Yağ kamyonuna</b> dikkat et. Her araba gibi sert çarpar, üstelik gittiği şerit boyunca yağ sızdırır.\n\nYağ <b>kaygandır</b> - içine basarsan kayar ve taşıdığın şeyi düşürürsün. Yaklaşık 30 saniye kalır.\n\nYağın üstünden atlamak için <b>Boşluk</b>'a bas.
+Fuel truck!	Yakıt tankeri!
+Watch out for the <b>fuel truck</b>. It hits as hard as any car, and it leaks fuel along its whole lane as it drives.\n\nFuel is <b>slippery</b> - step in it and you slip and drop what you're carrying. It stays for about 30 seconds.\n\nPress <b>Space</b> to jump over the fuel.	<b>Yakıt tankerine</b> dikkat et. Her araba gibi sert çarpar, üstelik gittiği şerit boyunca yakıt sızdırır.\n\nYakıt <b>kaygandır</b> - içine basarsan kayar ve taşıdığın şeyi düşürürsün. Yaklaşık 30 saniye kalır.\n\nYakıtın üstünden atlamak için <b>Boşluk</b>'a bas.
 Welcome to Nail It or Fail It!	Nail It or Fail It'e hoş geldin!
 You build houses, one floor tile at a time.\n\nThis short tutorial teaches the basics. Your dog needs a home, so you will build its <b>dog house</b>.	Evleri bir zemin karosu bir zemin karosu inşa edersin.\n\nBu kısa eğitim temelleri öğretir. Köpeğinin bir eve ihtiyacı var, o yüzden onun <b>köpek evini</b> yapacaksın.
 <b>W, A, S, D</b> - move.\n<b>E</b> - interact: pick things up, put them into machines, place and nail tiles.\n\nFollow the objective shown on screen. The highlighted spots and glowing items show where to go next.	<b>W, A, S, D</b> - hareket.\n<b>E</b> - etkileşim: eşyaları al, makinelere koy, karoları yerleştir ve çivile.\n\nEkranda gösterilen hedefi takip et. Vurgulanan yerler ve parlayan eşyalar sonraki adımı gösterir.
