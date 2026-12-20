@@ -23,6 +23,9 @@ public class MailBox : MonoBehaviour, IInteractable, ILookAtInfo
     [SerializeField] private float shakeAngle = 8f;
     [SerializeField] private float shakeSpeed = 35f;
 
+    // Says what the sound and the "!" over the box are about.
+    public const string ArrivedNotice = "The mailman left you mail! Check your mailbox.";
+
     private bool isMailPresent;
     private GameObject alertIcon;
     private Coroutine alertRoutine;
@@ -66,7 +69,9 @@ public class MailBox : MonoBehaviour, IInteractable, ILookAtInfo
     {
         isMailPresent = true;
         onTriggerEvent?.Invoke();
-        if (!NetworkModeHelper.IsNetworked) StartAlert();
+        if (NetworkModeHelper.IsNetworked) return; // PlayerMailBox_MP tells every player
+        StartAlert();
+        MpNotice_MP.Info(ArrivedNotice);
     }
 
     #region Mail Alert
