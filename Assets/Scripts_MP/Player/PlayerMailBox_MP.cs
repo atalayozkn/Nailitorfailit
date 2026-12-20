@@ -94,6 +94,7 @@ public class PlayerMailBox_MP : NetworkBehaviour, IInteractionNetworkProxy
     {
 
         if (mailBox != null) mailBox.ApplyMailPresentVisual(newValue);
+        if (newValue) MpNotice_MP.Info(MailBox.ArrivedNotice);
     }
 }
 

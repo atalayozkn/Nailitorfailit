@@ -341,7 +341,7 @@ public static class MpSharedCompat
                                  $"(needs {perProcessCost}).");
             // SP shows "No power!" to the player; here the check runs on the server, so send it to the requester.
             MpVfxNet_MP.ServerPlay(VfxId.OutOfPower, generator.transform.position);
-            MpVfxNet_MP.ServerNotify(requester, "No power! Refuel the generator - bring Oil to it.");
+            MpVfxNet_MP.ServerNotify(requester, "No power! Refuel the generator - bring Fuel to it.");
             return;
         }
 
