@@ -126,6 +126,13 @@ public class PlayerInteractionHandler : MonoBehaviour
         {
             interactable = FindGroundInteractable();
         }
+        else if (currentCarriable == null && interactable.InteractableType != InteractableType.Grabbable)
+        {
+            // Hands free: an item on the floor beats the station / dog in front of it. Before, whatever was closest won,
+            // so a plank lying next to the cutter or under the dog could never be picked up.
+            IInteractable onGround = FindGroundInteractable();
+            if (onGround != null && onGround.InteractableType == InteractableType.Grabbable) interactable = onGround;
+        }
         SetCurrentInteractable(interactable);
     }
     private void SetCurrentInteractable(IInteractable interactable)

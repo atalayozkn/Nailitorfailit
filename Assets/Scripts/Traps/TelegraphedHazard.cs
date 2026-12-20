@@ -13,7 +13,7 @@ public abstract class TelegraphedHazard : MonoBehaviour, IInteractable, ILookAtI
     private enum HazardState { Idle, Telegraph, Active }
 
     [Header("Telegraph")]
-    [SerializeField] protected float telegraphDuration = 2.5f;
+    [SerializeField] protected float telegraphDuration = 4f; // was 2.5: players kept missing the warning and the fire started before they could react
     [Tooltip("How long the hazard runs once it goes off. 0 for a one-shot.")]
     [SerializeField] protected float activeDuration;
     [Tooltip("Can still be repaired while the hazard runs, not only during the warning.")]

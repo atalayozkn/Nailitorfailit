@@ -20,6 +20,8 @@ public static class GameSettings
     public static readonly int[] MsaaSamples = { 1, 2, 4, 8 };
     public static readonly string[] MsaaNames = { "Off", "2x", "4x", "8x" };
     public static readonly float[] RenderScales = { 0.6f, 0.75f, 0.85f, 1f };
+    public static readonly float[] GrassDensities = { 0.5f, 0.7f, 1f };
+    public static readonly string[] GrassNames = { "Low", "Medium", "High" };
 
     public static event Action Changed;
 
@@ -46,9 +48,23 @@ public static class GameSettings
     public static int AmbientOcclusion { get => ClampIndex(GetInt("AmbientOcclusion", 1), 2, 1); set => SetInt("AmbientOcclusion", value); }
     public static int RenderScale { get => ClampIndex(GetInt("RenderScale", 3), RenderScales.Length, 3); set => SetInt("RenderScale", value); }
 
+    public static int GrassDensity { get => ClampIndex(GetInt("GrassDensity", -1), GrassDensities.Length, DefaultGrassDensity); set => SetInt("GrassDensity", value); }
+
+    // Grass is a large part of a level's frame: integrated graphics start one step lower.
+    private static int DefaultGrassDensity
+    {
+        get
+        {
+            string gpu = SystemInfo.graphicsDeviceName;
+            bool integrated = (gpu.Contains("Intel") && !gpu.Contains("Arc")) || gpu.Contains("Radeon(TM) Graphics")
+                || gpu.EndsWith("Radeon Graphics") || gpu.Contains("Vega");
+            return integrated ? 1 : 2;
+        }
+    }
+
     public static void ResetToDefaults()
     {
-        foreach (var key in new[] { "MasterVolume", "MusicVolume", "SfxVolume", "Resolution", "WindowMode", "VSync", "FrameLimit", "Shadows", "AntiAliasing", "AmbientOcclusion", "RenderScale" })
+        foreach (var key in new[] { "MasterVolume", "MusicVolume", "SfxVolume", "Resolution", "WindowMode", "VSync", "FrameLimit", "Shadows", "AntiAliasing", "AmbientOcclusion", "RenderScale", "GrassDensity" })
         {
             PlayerPrefs.DeleteKey(Prefix + key);
         }
@@ -139,6 +155,19 @@ public static class GameSettings
     {
         RouteAudioSources();
         ApplyAudio();
+        ApplyGrass();
+    }
+
+    // The density painted in each level is the "High" value; the setting scales it.
+    private static readonly Dictionary<Terrain, float> authoredGrass = new Dictionary<Terrain, float>();
+
+    private static void ApplyGrass()
+    {
+        foreach (var terrain in Terrain.activeTerrains)
+        {
+            if (!authoredGrass.TryGetValue(terrain, out float authored)) authoredGrass[terrain] = authored = terrain.detailObjectDensity;
+            terrain.detailObjectDensity = authored * GrassDensities[GrassDensity];
+        }
     }
 
     public static void ApplyAll()
@@ -185,6 +214,7 @@ public static class GameSettings
 
     public static void ApplyGraphics()
     {
+        ApplyGrass();
         if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
 
         switch (Shadows)

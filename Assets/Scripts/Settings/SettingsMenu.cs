@@ -166,6 +166,13 @@ public class SettingsMenu : MonoBehaviour
         AddChoice(graphics, 2, "Ambient Occlusion", () => 2, () => GameSettings.AmbientOcclusion, i => GameSettings.AmbientOcclusion = i, i => GameSettings.OnOffNames[i]);
         AddChoice(graphics, 3, "Render Scale", () => GameSettings.RenderScales.Length, () => GameSettings.RenderScale, i => GameSettings.RenderScale = i,
             i => Mathf.RoundToInt(GameSettings.RenderScales[i] * 100f) + "%");
+        AddChoice(graphics, 4, "Grass Density", () => GameSettings.GrassDensities.Length, () => GameSettings.GrassDensity, i => GameSettings.GrassDensity = i, i => GameSettings.GrassNames[i]);
+        // This page has one row more than the others fit.
+        for (int i = 0; i < graphics.childCount; i++)
+        {
+            var row = (RectTransform)graphics.GetChild(i);
+            Anchor(row, new Rect(0f, 1f - (i + 1) * 0.2f, 1f, 0.2f));
+        }
 
         // Language (Resources/Localization/Strings_tr.txt holds the Turkish texts)
         if (Localization.Enabled)

@@ -1,4 +1,4 @@
-using Interactions;
+﻿using Interactions;
 using ItemScript;
 using UnityEngine;
 using UnityEngine.Events;
@@ -121,7 +121,8 @@ public class Mixer : MonoBehaviour, IInteractable, ILookAtInfo
         const string name = "Mixer Handle";
         if (firstCarriable == null && secondCarriable == null && thirdCarriable == null) return LookAtInfo.Blocked(name, "The mixer is empty");
         if (firstCarriable == null || secondCarriable == null || thirdCarriable == null) return LookAtInfo.Ready(name, "Eject ingredients");
-        if (FindMatchingFormula(GetStoredObjects()) != null && connectedGenerator != null && !connectedGenerator.HasEnergyFor(processCost)) return LookAtInfo.Blocked(name, "No power! Refuel the generator");
+        if (FindMatchingFormula(GetStoredObjects()) == null) return LookAtInfo.Ready(name, "No recipe - eject ingredients");
+        if (connectedGenerator != null && !connectedGenerator.HasEnergyFor(processCost)) return LookAtInfo.Blocked(name, "No power! Refuel the generator");
         return LookAtInfo.Ready(name, "Mix");
     }
     public void OnHoverOn()

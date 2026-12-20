@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -463,7 +463,8 @@ public static class MpSharedCompat
 
         for (int i = 0; i < spawnCount; i++)
         {
-            GameObject spawned = UnityEngine.Object.Instantiate(objectToSpawn, position, Quaternion.identity);
+            Vector3 spawnPoint = Cutter.ProductSpawnPoint(position, spawnTransform != null ? spawnTransform.right : Vector3.right, i, spawnCount);
+            GameObject spawned = UnityEngine.Object.Instantiate(objectToSpawn, spawnPoint, Quaternion.identity);
 
             if (NetworkServer.active && spawned.TryGetComponent(out NetworkIdentity identity))
             {
@@ -473,7 +474,7 @@ public static class MpSharedCompat
             }
 
             if (onSpawn != null) onSpawn.Invoke();
-            MpVfxNet_MP.ServerPlay(VfxId.ProductOut, position);
+            MpVfxNet_MP.ServerPlay(VfxId.ProductOut, spawnPoint);
             if (i < spawnCount - 1) yield return wait;
         }
 

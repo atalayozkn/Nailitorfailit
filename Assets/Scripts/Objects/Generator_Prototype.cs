@@ -1,4 +1,4 @@
-using Interactions;
+﻿using Interactions;
 using ItemScript;
 using UnityEngine;
 using UnityEngine.Events;
@@ -130,6 +130,32 @@ public class Generator_Prototype : MonoBehaviour, IInteractable, ILookAtInfo
     private void UpdateUI()
     {
         sliderHelper.UpdateSlider(currentEnergy);
+        AnnounceFuel();
+    }
+
+    // The fuel used to run out silently: players only found out when a station refused to work. Both the owner of the
+    // fuel (singleplayer / host) and the multiplayer mirror on clients end up here, so everyone is told once per drop.
+    private bool announcedLow;
+    private bool announcedEmpty;
+    private void AnnounceFuel()
+    {
+        if (maxEnergy <= 0f) return;
+
+        float fraction = currentEnergy / maxEnergy;
+        if (fraction > 0.4f) { announcedLow = false; announcedEmpty = false; return; }
+
+        if (currentEnergy <= 0f)
+        {
+            if (announcedEmpty) return;
+            announcedEmpty = true;
+            announcedLow = true;
+            WarningManager.ShowLocal("The generator ran out of fuel!", true);
+        }
+        else if (fraction <= 0.2f && !announcedLow)
+        {
+            announcedLow = true;
+            WarningManager.ShowLocal("Generator fuel is low", true);
+        }
     }
 
     #endregion

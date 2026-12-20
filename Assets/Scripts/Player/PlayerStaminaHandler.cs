@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -180,6 +180,10 @@ namespace PlayerScripts
 
         public bool HasEnoughEnergy(float value)
         {
+            // An energy drink makes movement free, so it must also work with an empty bar (it used to freeze the player,
+            // and block climbing curbs, until the bar refilled by itself).
+            if (isEnergised) return true;
+
             float difference = currentEnergy - value;
             return difference > 0f;
         }

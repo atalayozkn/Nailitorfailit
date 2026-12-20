@@ -39,6 +39,7 @@ public static class Localization
 
     private static Dictionary<string, string> exact;
     private static List<Template> templates;
+    private static Dictionary<string, string> reverse;
     private static GameLanguage? current;
 
     public static event Action Changed;
@@ -63,6 +64,7 @@ public static class Localization
         current = null;
         exact = null;
         templates = null;
+        reverse = null;
         Changed = null;
     }
 
@@ -166,6 +168,23 @@ public static class Localization
         }
 
         templates.Sort((a, b) => b.weight.CompareTo(a.weight));
+    }
+
+    // The English text of a Turkish one (exact table entries only), or null. Used to bring back labels that were
+    // translated but whose English original was lost, when the language goes back to English.
+    public static string EnglishOf(string turkish)
+    {
+        if (string.IsNullOrEmpty(turkish)) return null;
+        EnsureLoaded();
+
+        if (reverse == null)
+        {
+            reverse = new Dictionary<string, string>(StringComparer.Create(TurkishCulture, true));
+            foreach (KeyValuePair<string, string> pair in exact)
+                if (!reverse.ContainsKey(pair.Value)) reverse[pair.Value] = pair.Key;
+        }
+
+        return reverse.TryGetValue(turkish, out string english) && english != turkish ? english : null;
     }
 
     private static string Unescape(string value) => value.Replace("\\n", "\n").Replace("\\\\", "\\");

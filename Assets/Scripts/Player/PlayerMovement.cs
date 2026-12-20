@@ -31,6 +31,8 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float baseMoveCost = 1f;
     [SerializeField] private float carryCostMultiplier = 5f;
     [SerializeField] private float sprintCostMultiplier = 2.5f;
+    [Tooltip("Walking speed factor while the stamina bar is empty (walking never stops completely).")]
+    [SerializeField] private float exhaustedWalkMultiplier = 0.6f;
 
     [Header("Jump Settings")]
     [SerializeField] private float jumpForce = 5f;
@@ -104,6 +106,7 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         capsule = GetComponent<CapsuleCollider>();
+        if (!TryGetComponent<PlayerSmoothing>(out _)) gameObject.AddComponent<PlayerSmoothing>();
     }
 
     private void OnEnable()
@@ -288,7 +291,14 @@ public class PlayerMovement : MonoBehaviour
             moveCost = 0f;
         }
 
-        if (!staminaHandler.HasEnoughEnergy(moveCost)) return;
+        if (!staminaHandler.HasEnoughEnergy(moveCost))
+        {
+            // Out of stamina: sprinting stops, but walking (even with a load) goes on slowly instead of freezing the
+            // player in place, which also made curbs and ramps impossible to climb while carrying.
+            if (isSprinting) return;
+            force *= exhaustedWalkMultiplier;
+            moveCost = 0f;
+        }
         staminaHandler.ConsumeEnergy(moveCost);
 
         if (isGrounded && TryGetRampNormal(moveDirection, out Vector3 rampNormal))

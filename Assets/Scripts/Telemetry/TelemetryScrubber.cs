@@ -13,6 +13,7 @@ public static class TelemetryScrubber
     private static readonly (Regex pattern, string replacement)[] Rules =
     {
         (new Regex(@"7656119\d{10}", Options), "<steamid>"),
+        (new Regex(@"10977524\d{10}", Options), "<lobbyid>"),
         (new Regex(@"\b(steam ?id|friend|lobby|owner|host ?id)(\s*[=:]\s*)\d{6,}", Options), "$1$2<id>"),
         (new Regex(@"\b(password|pass|pw|code|lobby ?id)(\s*[=:]\s*)['""]?[^\s'"",)]+", Options), "$1$2<hidden>"),
         (new Regex(@"(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", Options), "<email>"),

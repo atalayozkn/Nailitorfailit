@@ -186,8 +186,9 @@ public class Cutter : MonoBehaviour, IInteractable, ILookAtInfo
 
         for (int i = 0; i < spawnCount; i++)
         {
-            Instantiate(objectToSpawn, spawnTransform.position, Quaternion.identity);
-            VfxManager.Play(VfxId.ProductOut, spawnTransform.position);
+            Vector3 spawnPoint = ProductSpawnPoint(spawnTransform.position, spawnTransform.right, i, spawnCount);
+            Instantiate(objectToSpawn, spawnPoint, Quaternion.identity);
+            VfxManager.Play(VfxId.ProductOut, spawnPoint);
             onSpawnEvent?.Invoke();
             if (i < spawnCount - 1) yield return wait;
         }
@@ -196,4 +197,16 @@ public class Cutter : MonoBehaviour, IInteractable, ILookAtInfo
     }
 
     #endregion
+
+    // Every product used to appear at the exact same point, so the second plank spawned inside the first (and inside the
+    // cutter body) and ended up stuck under the floor / unreachable. Products now fan out sideways and start a little higher.
+    public static Vector3 ProductSpawnPoint(Vector3 origin, Vector3 right, int index, int count)
+    {
+        const float spacing = 0.4f;
+        const float lift = 0.15f;
+        float centred = index - (count - 1) * 0.5f;
+        right.y = 0f;
+        if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
+        return origin + right.normalized * (centred * spacing) + Vector3.up * lift;
+    }
 }

@@ -62,16 +62,21 @@ public class LocalizationApplier : MonoBehaviour
     // Labels whose owner keeps writing the English text (every refresh) are put back to Turkish before they are drawn.
     private void LateUpdate()
     {
+        if (Localization.IsTurkish)
+        {
+            foreach (KeyValuePair<TMP_Text, Entry> pair in entries)
+            {
+                if (!pair.Value.setAgain || pair.Key == null || pair.Key.text == pair.Value.shown) continue;
+
+                // Only the same English text is put back. Anything else is a new value (a settings choice):
+                // translate it below, its change event only comes after it has been drawn.
+                if (pair.Key.text == pair.Value.english) SetText(pair.Key, pair.Value.shown);
+                else changedLabels.Add(pair.Key);
+            }
+        }
+
         foreach (TMP_Text label in changedLabels) Apply(label);
         changedLabels.Clear();
-
-        if (!Localization.IsTurkish) return;
-
-        foreach (KeyValuePair<TMP_Text, Entry> pair in entries)
-        {
-            if (!pair.Value.setAgain || pair.Key == null) continue;
-            if (pair.Key.text != pair.Value.shown) SetText(pair.Key, pair.Value.shown);
-        }
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -97,7 +102,16 @@ public class LocalizationApplier : MonoBehaviour
 
         entries.Clear();
 
-        if (!Localization.IsTurkish) return;
+        if (!Localization.IsTurkish)
+        {
+            // Safety net: a label still holding a Turkish table text (its English original was lost) goes back too.
+            foreach (TMP_Text label in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                string english = Localization.EnglishOf(label.text);
+                if (english != null) SetText(label, english);
+            }
+            return;
+        }
 
         foreach (TMP_Text label in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             Apply(label);

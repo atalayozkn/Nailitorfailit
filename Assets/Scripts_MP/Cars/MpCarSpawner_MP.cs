@@ -10,7 +10,7 @@ public class MpCarSpawner_MP : MonoBehaviour
     [SerializeField] private GameObject carPrefab;
 
     [Tooltip("Seconds between two spawns.")]
-    [SerializeField] private float interval = 2f;
+    [SerializeField] private float interval = 3f; // was 2: cars hit players far too often (stream feedback)
 
     [Tooltip("A lane is skipped when a live car is within this distance of its point.")]
     [SerializeField] private float laneClearRadius = 3f;
@@ -19,7 +19,7 @@ public class MpCarSpawner_MP : MonoBehaviour
     [SerializeField] private bool logActions = true;
 
     [Tooltip("How many cars may be alive at the same time.")]
-    [SerializeField] private int maxConcurrent = 4;
+    [SerializeField] private int maxConcurrent = 3;
 
     private static readonly FieldInfo SpawnPointsField =
         typeof(CarController_Prototype).GetField("spawnPoints", BindingFlags.Instance | BindingFlags.NonPublic);
