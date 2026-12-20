@@ -46,8 +46,11 @@ public class DogAidState : DogBaseState
 
         if (stateMachine.movementHandler.IsMoving()) return;
 
+        string itemName = stateMachine.currentCarriable != null ? LookAtText.ItemName(stateMachine.currentCarriable) : null;
         DropCarriable(stateMachine.itemDropTransfom);
         VfxManager.Play(VfxId.DogGift, stateMachine.itemDropTransfom.position);
+        // Says what the sound was about: the gift often lands where the player is not looking.
+        if (itemName != null) MpNotice_MP.Info($"Your dog brought you a {itemName}!");
         stateMachine.ChangeToIdleState();
     }
     public override void FixedTick(float fixedDeltaTime)
