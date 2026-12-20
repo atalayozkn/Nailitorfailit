@@ -11,6 +11,7 @@ public static class LookAtText
         {
             case CarriableType.EnergyDrink: return "Energy Drink";
             case CarriableType.PetFood: return "Pet Food";
+            case CarriableType.Oil: return "Fuel";
             default: return type.ToString();
         }
     }
