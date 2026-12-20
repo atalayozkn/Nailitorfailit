@@ -71,9 +71,9 @@ public class Generator_Prototype : MonoBehaviour, IInteractable, ILookAtInfo
     {
         const string name = "Generator";
         if (IsBroken) return LookAtInfo.Ready(name, $"Repair ({repairsNeeded - repairsLeft}/{repairsNeeded})");
-        if (carried == null || carried.carriableType != CarriableType.Oil) return LookAtInfo.Blocked(name, "Needs oil");
+        if (carried == null || carried.carriableType != CarriableType.Oil) return LookAtInfo.Blocked(name, "Needs fuel");
         if (currentEnergy >= maxEnergy) return LookAtInfo.Blocked(name, "Already full");
-        return LookAtInfo.Ready(name, "Add oil");
+        return LookAtInfo.Ready(name, "Add fuel");
     }
     public void OnHoverOn()
     {
