@@ -30,6 +30,7 @@ public class PlayerUseHandler : MonoBehaviour
     private void Update()
     {
         if (!isActive) return;
+        if (MenuGamepadNavigation.MenuOpen) return; // no drinking / spraying behind a menu
         if (useAction.action.WasPressedThisFrame())
         {
             HandleUse();

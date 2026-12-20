@@ -36,6 +36,13 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Jump Settings")]
     [SerializeField] private float jumpForce = 5f;
+    [Tooltip("A jump pressed this long before landing still counts.")]
+    [SerializeField] private float jumpBufferTime = 0.15f;
+    [Tooltip("The player can still jump this long after losing the ground (bumps, ledges).")]
+    [SerializeField] private float coyoteTime = 0.12f;
+    [Tooltip("Speed the player can reach in the air from a standing jump. A faster running jump keeps its speed.")]
+    [SerializeField] private float airMoveSpeed = 3f;
+    [SerializeField] private float airAcceleration = 15f;
 
     [Header("Damping Settings")]
     [SerializeField] private float defaultMoveDamping = 5f;
@@ -103,6 +110,16 @@ public class PlayerMovement : MonoBehaviour
     private float stepForwardRemaining;
     private float surfaceSpeedMultiplier = 1f;
 
+    private const float NoJump = -10f;
+    private const float MinAirTime = 0.1f;
+    private const float MaxLandingRiseSpeed = 0.5f;
+    private const float MinSupportNormal = 0.6f; // steeper than ~53 degrees is a wall, not something to stand on
+    private float jumpPressedTime = NoJump;
+    private float lastGroundedTime = NoJump;
+    private float jumpStartTime = NoJump;
+    private float lastSupportTime = NoJump;
+    private bool waitForJumpRelease;
+
     private void Awake()
     {
         capsule = GetComponent<CapsuleCollider>();
@@ -120,6 +137,7 @@ public class PlayerMovement : MonoBehaviour
         isJumping = false;
         wasGrounded = true;
         isSlipping = false;
+        jumpPressedTime = lastGroundedTime = lastSupportTime = NoJump;
         maxSpeedSqr = maxAllowableVelocity * maxAllowableVelocity;
         rb.linearDamping = defaultMoveDamping;
         rb.angularDamping = defaultRotationDamping;
@@ -135,6 +153,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        // Checked before isActive: a player state that ends behind an open menu (letting go of the hammer after the last
+        // nail, for example) switches the movement back on, and the menu's A button would then make the player jump.
+        if (MenuGamepadNavigation.MenuOpen)
+        {
+            StandStill();
+            waitForJumpRelease = true;
+            return;
+        }
         if (!isActive) return;
         stepCounter += Time.deltaTime;
         CheckMovementInput();
@@ -148,6 +174,7 @@ public class PlayerMovement : MonoBehaviour
         if (isJumping)
         {
             rb.angularVelocity = Vector3.zero;
+            HandleAirMovement();
             return;
         }
         HandleMovement();
@@ -163,9 +190,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void GroundCheck()
     {
-        if (Physics.Raycast(detectionTransform.position, Vector3.down, out RaycastHit hit, checkDistance, whatIsGround, QueryTriggerInteraction.Ignore))
+        // The ray only looks 1 cm below the feet, straight under the middle and only at ground layers. On a fence, on an edge
+        // or on a slope it misses, so whatever the capsule really stands on counts as well.
+        bool rayHit = Physics.Raycast(detectionTransform.position, Vector3.down, out RaycastHit hit, checkDistance, whatIsGround, QueryTriggerInteraction.Ignore);
+
+        if (rayHit || HasSupport())
         {
             isGrounded = true;
+            lastGroundedTime = Time.time;
 
             if (isSprinting) currentStepDuration = runStepDuration;
             else currentStepDuration = walkStepDuration;
@@ -174,7 +206,7 @@ public class PlayerMovement : MonoBehaviour
             {
                 stepCounter = 0f;
 
-                bool onWater = hit.collider.CompareTag("Water");
+                bool onWater = rayHit && hit.collider.CompareTag("Water");
 
                 if (onWater)
                 {
@@ -194,22 +226,53 @@ public class PlayerMovement : MonoBehaviour
             isGrounded = false;
         }
 
-        if (isGrounded == wasGrounded) return;
-
-        if (isGrounded)
+        if (isJumping)
         {
-            bool landedFromJump = isJumping;
-
+            // Brushing the top edge of a fence on the way up is not a landing.
+            bool isFalling = Time.time - jumpStartTime > MinAirTime && rb.linearVelocity.y <= MaxLandingRiseSpeed;
+            if (isGrounded && isFalling) Land();
+        }
+        else if (isGrounded && !wasGrounded)
+        {
             SetJumping(false);
-
-            if (landedFromJump)
-            {
-                onLandEvent?.Invoke();
-                Landed?.Invoke();
-            }
         }
 
         wasGrounded = isGrounded;
+    }
+
+    private void Land()
+    {
+        SetJumping(false);
+        // Leave the air state now. Left running, its timer from this jump would cut the next one short.
+        if (stateMachine.currentPlayerState == PlayerStates.OnAir)
+        {
+            if (isInputPresent) stateMachine.ChangeToNavigationState();
+            else stateMachine.ChangeToIdleState();
+        }
+        onLandEvent?.Invoke();
+        Landed?.Invoke();
+    }
+
+    private void OnCollisionEnter(Collision collision) => NoteSupport(collision);
+    private void OnCollisionStay(Collision collision) => NoteSupport(collision);
+
+    private void NoteSupport(Collision collision)
+    {
+        if (collision.collider.transform.IsChildOf(transform)) return; // own ragdoll parts
+
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            if (collision.GetContact(i).normal.y < MinSupportNormal) continue;
+            lastSupportTime = Time.time;
+            return;
+        }
+    }
+
+    private bool HasSupport()
+    {
+        // A resting body falls asleep and reports no more contacts, it still stands where it stood.
+        if (rb.IsSleeping() && isGrounded) return true;
+        return Time.time - lastSupportTime <= Time.fixedDeltaTime * 1.5f;
     }
 
     private void CheckMovementInput()
@@ -252,8 +315,25 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        if (jump.action.WasPressedThisFrame()) HandleJump();
+        // The press that closed a menu belongs to the menu.
+        if (waitForJumpRelease)
+        {
+            if (jump.action.IsPressed()) return;
+            waitForJumpRelease = false;
+        }
 
+        // The press is kept for a moment: on uneven ground the player is off the floor for single frames while running.
+        if (jump.action.WasPressedThisFrame()) jumpPressedTime = Time.time;
+        if (Time.time - jumpPressedTime <= jumpBufferTime) HandleJump();
+    }
+
+    private void StandStill()
+    {
+        moveInput = Vector2.zero;
+        isInputPresent = false;
+        isSprinting = false;
+        jumpPressedTime = NoJump;
+        fovHelper.SetTargetFOV(60);
     }
 
     private void HandleMovement()
@@ -313,6 +393,18 @@ public class PlayerMovement : MonoBehaviour
 
         if (isSlipping) return;
         stateMachine.ChangeToNavigationState();
+    }
+
+    // Without this a jump from standing goes straight up and comes down on the same spot, so a fence can not be crossed.
+    private void HandleAirMovement()
+    {
+        if (!isInputPresent || isSlipping) return;
+
+        Vector3 direction = GetMovementDirection();
+        float missingSpeed = airMoveSpeed - Vector3.Dot(rb.linearVelocity, direction);
+        if (missingSpeed <= 0f) return;
+
+        rb.AddForce(direction * Mathf.Min(airAcceleration, missingSpeed / Time.fixedDeltaTime), ForceMode.Acceleration);
     }
 
     private void HandleRotation()
@@ -445,8 +537,10 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleJump()
     {
-        if (!isGrounded) return;
         if (isJumping) return;
+        if (Time.time - lastGroundedTime > coyoteTime) return;
+
+        jumpPressedTime = NoJump;
         if (interactHandler.IsCarrying())
         {
             WarningManager.ShowLocal("You can not jump while carrying");
@@ -454,6 +548,13 @@ public class PlayerMovement : MonoBehaviour
         }
         onJumpEvent?.Invoke();
         SetJumping(true);
+        jumpStartTime = Time.time;
+        lastGroundedTime = NoJump;
+        isStepping = false; // a ledge climb interrupted by the jump must not resume after the landing
+
+        // Same height every time, also when the jump comes just after running off a ledge.
+        Vector3 velocity = rb.linearVelocity;
+        if (velocity.y < 0f) rb.linearVelocity = new Vector3(velocity.x, 0f, velocity.z);
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
     }
 
@@ -474,6 +575,7 @@ public class PlayerMovement : MonoBehaviour
     public void SetActivity(bool condition)
     {
         isActive = condition;
+        if (!condition) jumpPressedTime = NoJump;
     }
     public void SetSlipping(bool condition)
     {

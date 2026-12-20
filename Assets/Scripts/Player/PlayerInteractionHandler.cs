@@ -33,6 +33,11 @@ public class PlayerInteractionHandler : MonoBehaviour
     [SerializeField] private float groundDistance = 1.3f;
     [SerializeField] private float groundRadius = 0.35f;
 
+    [Header("Item Detection")]
+    [Tooltip("Empty hands only: how far in front of the player the floor is searched for items. Height and distance come from Ground Detection.")]
+    [SerializeField] private float itemForwardOffset = 0.3f;
+    [SerializeField] private float itemRadius = 0.3f;
+
     [Header("Duration Settings")]
     [SerializeField] private float interactCooldown = 1.0f;
     [SerializeField] private float useCooldown = 1.0f;
@@ -60,11 +65,13 @@ public class PlayerInteractionHandler : MonoBehaviour
     private bool isCarrying;
     private bool isInteractOnCooldown;
     private bool hasActedThisPress;
+    private bool waitForInteractRelease;
     private bool isActive;
 
     private Coroutine detectionRoutine;
 
-    private readonly RaycastHit[] hits = new RaycastHit[12];
+    // Floor tiles and blueprints fill this quickly; a hit that does not fit is lost.
+    private readonly RaycastHit[] hits = new RaycastHit[32];
     private void Start()
     {
         // Multiplayer routes interaction itself, the look-at panel is singleplayer only.
@@ -96,6 +103,16 @@ public class PlayerInteractionHandler : MonoBehaviour
     }
     private void Update()
     {
+        // On the gamepad A is Interact and also presses the menu buttons. A press that belongs to a menu, the one that
+        // closes it included, must not pick up, drop or hammer anything, so the button has to be let go first.
+        if (MenuGamepadNavigation.MenuOpen)
+        {
+            waitForInteractRelease = true;
+            return;
+        }
+        if (waitForInteractRelease && !interactAction.action.IsPressed()) waitForInteractRelease = false;
+        if (waitForInteractRelease) return;
+
         if (!isActive) return;
         HandleSlotInput();
         if (!interactAction.action.IsPressed()) hasActedThisPress = false;
@@ -126,14 +143,42 @@ public class PlayerInteractionHandler : MonoBehaviour
         {
             interactable = FindGroundInteractable();
         }
-        else if (currentCarriable == null && interactable.InteractableType != InteractableType.Grabbable)
+        if (ItemGoesFirst(interactable))
         {
-            // Hands free: an item on the floor beats the station / dog in front of it. Before, whatever was closest won,
-            // so a plank lying next to the cutter or under the dog could never be picked up.
-            IInteractable onGround = FindGroundInteractable();
-            if (onGround != null && onGround.InteractableType == InteractableType.Grabbable) interactable = onGround;
+            CarriableObject_SP item = FindNearestItem();
+            if (item != null) interactable = item;
         }
         SetCurrentInteractable(interactable);
+    }
+    // The forward cast runs at chest height: it passes over everything on the floor and stops at the station behind it,
+    // so a plank lying next to the cutter or under the dog could never be picked up. With empty hands an item on the
+    // floor wins now, unless the target can really be used without an item (cut, nail down, mix, buy): otherwise nailing
+    // a tile with a plank at your feet would pick up the plank.
+    private bool ItemGoesFirst(IInteractable target)
+    {
+        if (currentCarriable != null) return false;
+        // Key still held after it did something: don't jump to the item the station just dropped.
+        if (hasActedThisPress && interactAction.action.IsPressed()) return false;
+        if (target == null || target.InteractableType == InteractableType.Grabbable) return true;
+        // These two can be used at any time and would hide every item next to them.
+        if (target is ObjectSpawner || target is DogInteractionHelper) return true;
+        return !IsUsableEmptyHanded(target);
+    }
+    private static bool IsUsableEmptyHanded(IInteractable target)
+    {
+        if (!(target is ILookAtInfo provider)) return false;
+
+        // Same rule as for hover errors: an exception here would end the detection coroutine for good.
+        try
+        {
+            LookAtInfo info = provider.GetLookAtInfo(null);
+            return !info.IsBlocked && !string.IsNullOrEmpty(info.Name);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogException(e);
+            return true;
+        }
     }
     private void SetCurrentInteractable(IInteractable interactable)
     {
@@ -233,6 +278,39 @@ public class PlayerInteractionHandler : MonoBehaviour
         return closestInteractable;
     }
 
+    // Closest by floor distance. The cast's own distance is how far the sphere fell, so it would pick the tallest item.
+    private CarriableObject_SP FindNearestItem()
+    {
+        Vector3 center = transform.position + transform.forward * itemForwardOffset;
+        int count = Physics.SphereCastNonAlloc(center + Vector3.up * groundHeight, itemRadius, Vector3.down, hits, groundDistance, interactableMask);
+
+        float bestScore = float.MaxValue;
+        CarriableObject_SP bestItem = null;
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider hitCollider = hits[i].collider;
+            if (hitCollider == null) continue;
+            if (!hitCollider.TryGetComponent<CarriableObject_SP>(out var item)) continue;
+            if (item.IsOccupied() || item.IsStowed) continue;
+
+            // The edge counts most, the middle breaks the tie between items that both lie under the sphere.
+            Bounds bounds = hitCollider.bounds;
+            float score = FloorDistance(center, bounds.ClosestPoint(center)) + 0.35f * FloorDistance(center, bounds.center);
+            // A small bonus for the current target, so two items side by side don't take turns.
+            if (ReferenceEquals(item, currentInteractable)) score -= 0.05f;
+            if (score >= bestScore) continue;
+
+            bestScore = score;
+            bestItem = item;
+        }
+        return bestItem;
+    }
+    private static float FloorDistance(Vector3 a, Vector3 b)
+    {
+        return new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    }
+
     public Transform GetCarryTransform()
     {
         return carryTransform;
@@ -258,7 +336,7 @@ public class PlayerInteractionHandler : MonoBehaviour
     public void HoldInteractFor(float seconds) { holdInteractUntil = Time.time + seconds; }
     public bool IsInteracting()
     {
-        return interactAction.action.IsPressed() || Time.time < holdInteractUntil;
+        return (interactAction.action.IsPressed() && !waitForInteractRelease) || Time.time < holdInteractUntil;
     }
     public void RegisterCarriedObject(CarriableObject_SP carriable)
     {
@@ -546,26 +624,22 @@ public class PlayerInteractionHandler : MonoBehaviour
                 ? transform
                 : detectionOrigin;
 
-        Gizmos.color = Color.yellow;
+        // Yellow: forward. Cyan: ground. Green: items, empty hands only. The spheres show the real width.
+        DrawCast(Color.yellow, origin.position, origin.forward, forwardDistance, forwardRadius);
 
-        Gizmos.DrawLine(
-            origin.position,
-            origin.position +
-            origin.forward * forwardDistance
-        );
+        Vector3 groundOrigin = transform.position + transform.forward * groundForwardOffset + Vector3.up * groundHeight;
+        DrawCast(Color.cyan, groundOrigin, Vector3.down, groundDistance, groundRadius);
 
-        Vector3 groundOrigin =
-            transform.position +
-            transform.forward * groundForwardOffset +
-            Vector3.up * groundHeight;
-
-        Gizmos.color = Color.cyan;
-
-        Gizmos.DrawLine(
-            groundOrigin,
-            groundOrigin +
-            Vector3.down * groundDistance
-        );
+        Vector3 itemOrigin = transform.position + transform.forward * itemForwardOffset + Vector3.up * groundHeight;
+        DrawCast(Color.green, itemOrigin, Vector3.down, groundDistance, itemRadius);
+    }
+    private static void DrawCast(Color color, Vector3 start, Vector3 direction, float distance, float radius)
+    {
+        Vector3 end = start + direction * distance;
+        Gizmos.color = color;
+        Gizmos.DrawLine(start, end);
+        Gizmos.DrawWireSphere(start, radius);
+        Gizmos.DrawWireSphere(end, radius);
     }
 
     #endregion
