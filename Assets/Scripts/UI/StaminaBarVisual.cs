@@ -34,6 +34,7 @@ public class StaminaBarVisual : MonoBehaviour
     private Material instance;
     private Color color;
     private float stripeSpeed, stripeAmount, sheen, pulse, edge;
+    private StaminaEmptyEffect emptyEffect; // red track, shake and gamepad vibration when the energy runs out
 
     private void Awake()
     {
@@ -41,6 +42,8 @@ public class StaminaBarVisual : MonoBehaviour
         instance = new Material(barMaterial);
         fill.material = instance;
         color = idleColor;
+        emptyEffect = gameObject.AddComponent<StaminaEmptyEffect>();
+        emptyEffect.Setup(fill);
     }
     private void OnDestroy()
     {
@@ -49,6 +52,7 @@ public class StaminaBarVisual : MonoBehaviour
 
     private void LateUpdate()
     {
+        bool isEmpty = emptyEffect.Tick(stamina);
         Color targetColor = idleColor;
         float tStripeSpeed = 0f, tStripe = 0f, tSheen = 0f, tPulse = 0f, tEdge = 0f;
 
@@ -57,7 +61,7 @@ public class StaminaBarVisual : MonoBehaviour
             targetColor = energisedColor;
             tSheen = 1f;
         }
-        else if (stamina.IsExhausted)
+        else if (isEmpty || stamina.IsExhausted)
         {
             targetColor = emptyColor;
             tPulse = 1f;
