@@ -18,10 +18,12 @@ public class Car_Active : MonoBehaviour
 
     private float movementForce;
     private float counter;
+    private bool isOnLane;
 
     private void OnEnable()
     {
         counter = 0f;
+        isOnLane = false;
         movementForce = Random.Range(minMoveForce, maxMoveForce);
         mockPlayerObject.SetActive(false);
         rb.WakeUp();
@@ -36,7 +38,24 @@ public class Car_Active : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // Not in OnEnable: by the first physics step every spawner has put the car on its lane.
+        if (!isOnLane) LockToLane();
         rb.AddForce(transform.forward * movementForce);
+    }
+
+    // The car weighs as much as the player and only its rotation was frozen, so a touch from the side pushed it out of its
+    // lane for good. Frozen across the road and in height it can only drive along the lane, and the player is the one that
+    // gives way. Physics can freeze world axes only: a road that is not along X or Z keeps the old behaviour sideways.
+    private void LockToLane()
+    {
+        isOnLane = true;
+        Vector3 forward = transform.forward;
+
+        RigidbodyConstraints locked = RigidbodyConstraints.FreezeRotation;
+        if (Mathf.Abs(forward.y) < 0.01f) locked |= RigidbodyConstraints.FreezePositionY;
+        if (Mathf.Abs(forward.x) > 0.999f) locked |= RigidbodyConstraints.FreezePositionZ;
+        else if (Mathf.Abs(forward.z) > 0.999f) locked |= RigidbodyConstraints.FreezePositionX;
+        rb.constraints = locked;
     }
 
     private void Update()
