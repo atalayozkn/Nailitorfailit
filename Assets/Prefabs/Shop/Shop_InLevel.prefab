@@ -167,7 +167,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Oil
+  m_text: Fuel
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 35e166ef26f2ca2d4af2d1fe3d22174e, type: 2}
   m_sharedMaterial: {fileID: -1047776370151056155, guid: 35e166ef26f2ca2d4af2d1fe3d22174e, type: 2}
@@ -197,9 +197,9 @@ MonoBehaviour:
   m_fontSize: 400
   m_fontSizeBase: 400
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 30
+  m_fontSizeMax: 200
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
