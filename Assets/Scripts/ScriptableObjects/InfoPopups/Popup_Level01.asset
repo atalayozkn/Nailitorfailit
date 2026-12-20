@@ -22,7 +22,7 @@ MonoBehaviour:
       finished room gives you extra time and money.'
     image: {fileID: 0}
   - title: Plan your budget
-    body: "Money is tight! The colored outlines on the ground show each room. <b>Bigger rooms pay more</b>, but you start with only enough money to finish a <b>small room</b>.\n\nBuild the <b>small rooms first</b> and use their pay to buy the <b>Oil</b> the big room needs. Start with the big room and you will run out of power before it is done."
+    body: "Money is tight! The colored outlines on the ground show each room. <b>Bigger rooms pay more</b>, but you start with only enough money to finish a <b>small room</b>.\n\nBuild the <b>small rooms first</b> and use their pay to buy the <b>Fuel</b> the big room needs. Start with the big room and you will run out of power before it is done."
     image: {fileID: 0}
   - title: Shops
     body: 'Shop stands sell useful items. Walk up to one and press <b>E</b> to buy
@@ -31,7 +31,7 @@ MonoBehaviour:
 
       <b>Energy Drink</b> - refills your stamina.
 
-      <b>Oil</b>
+      <b>Fuel</b>
       - refuels a station''s generator.
 
       <b>Pet Food</b> - keeps your dog happy.'
@@ -41,7 +41,7 @@ MonoBehaviour:
       empty it stops working.
 
 
-      Carry <b>Oil</b> to the station and press <b>E</b>
+      Carry <b>Fuel</b> to the station and press <b>E</b>
       to refuel it.'
     image: {fileID: 0}
   - title: Watch the road!
