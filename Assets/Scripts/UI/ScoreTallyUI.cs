@@ -147,7 +147,12 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
 
             List<Button> panelButtons = new List<Button>();
 
-            if (hasNext) panelButtons.Add(CloneButton(menuButton, "Button_NextLevel", "Next Level", () => GameManager.Instance.PlayLevel(levelIndex + 1)));
+            if (DemoConfig.IsDemo)
+            {
+                panelButtons.Add(CloneButton(menuButton, "Button_Buy", DemoConfig.BuyLabel, DemoConfig.OpenBuy));
+                panelButtons.Add(CloneButton(menuButton, "Button_Wishlist", DemoConfig.WishlistLabel, DemoConfig.OpenWishlist));
+            }
+            else if (hasNext) panelButtons.Add(CloneButton(menuButton, "Button_NextLevel", "Next Level", () => GameManager.Instance.PlayLevel(levelIndex + 1)));
             panelButtons.Add(CloneButton(menuButton, "Button_Retry", "Retry", () => GameManager.Instance.PlayLevel(levelIndex)));
             panelButtons.Add(menuButton);
 
@@ -155,6 +160,8 @@ public class ScoreTallyUI : MonoBehaviour, IPointerClickHandler
 
             for (int i = 0; i < panelButtons.Count; i++)
             {
+                // Demo store buttons open the store and keep the panel usable.
+                if (panelButtons[i].name == "Button_Buy" || panelButtons[i].name == "Button_Wishlist") continue;
                 // A scene load takes a moment to fade out; one click is enough.
                 panelButtons[i].onClick.AddListener(() => { foreach (Button b in panelButtons) b.interactable = false; });
             }

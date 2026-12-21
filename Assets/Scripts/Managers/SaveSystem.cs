@@ -17,7 +17,7 @@ public class SaveData
 // Static save file access. Stored as JSON under Application.persistentDataPath.
 public static class SaveSystem
 {
-    private const string FileName = "save.json";
+    private static string FileName => DemoConfig.IsDemo ? DemoConfig.SaveFileName : "save.json";
     private const int FirstLevel = 1;
     private const int MinUnlockedLevel = 2;
 

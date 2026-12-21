@@ -44,6 +44,12 @@ public class VersusMenuButton : MonoBehaviour
 
     private static void TryInstall(Scene scene)
     {
+        if (DemoConfig.IsDemo)
+        {
+            // Versus is not part of the demo. The co-op step drops its Tutorial row: Create, Join, Back.
+            if (scene.name == MenuScene) LayoutDemoPanel(FindInScene(scene, PanelName));
+            return;
+        }
         if (scene.name != MenuScene) return;
 
         EnsureDriver();
@@ -97,6 +103,22 @@ public class VersusMenuButton : MonoBehaviour
         Transform[] rows = { tutorial, together, compete, back };
         PlaceRows(panel, rows, new[] { 203.5f, 65.5f, -72.5f, -210.5f }, new Vector2(516f, 632f), new Vector2(480f, -3.5f));
         compete.SetSiblingIndex(back != null ? back.GetSiblingIndex() : compete.GetSiblingIndex());
+    }
+
+    // Demo: the multiplayer panel without its Tutorial button, laid out like the Create / Join step of the full game.
+    private static void LayoutDemoPanel(Transform panel)
+    {
+        if (panel == null) return;
+
+        Transform tutorial = panel.Find("Button_Tutorial");
+        if (tutorial != null) tutorial.gameObject.SetActive(false);
+
+        Transform create = panel.Find(CreateName);
+        Transform join = panel.Find(JoinName);
+        Transform back = panel.Find(BackName);
+        if (create == null || join == null || back == null) return;
+
+        PlaceRows(panel, new[] { create, join, back }, new[] { 172.8f, -3.5f, -179.8f }, new Vector2(516f, 572f), new Vector2(480f, -3.5f));
     }
 
     // Second step: Create, Join, Back - the same rows as the singleplayer sub menu.

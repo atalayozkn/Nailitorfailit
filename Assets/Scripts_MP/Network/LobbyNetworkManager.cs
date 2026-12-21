@@ -41,7 +41,8 @@ public class LobbyNetworkManager : NetworkManager
         get
         {
             string path = MpLevelCatalog.Instance != null ? MpLevelCatalog.Instance.SelectedScenePath : null;
-            return string.IsNullOrEmpty(path) ? GameScenePath : path;
+            if (string.IsNullOrEmpty(path)) path = DemoConfig.IsDemo ? DemoConfig.LevelScenePath : GameScenePath;
+            return path;
         }
     }
 

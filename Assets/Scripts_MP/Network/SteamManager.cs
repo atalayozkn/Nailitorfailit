@@ -56,8 +56,10 @@ public class SteamManager : MonoBehaviour
 
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
 
-        if (restartThroughSteamIfNecessary && !isDevSetup && appId != 480 &&
-            SteamAPI.RestartAppIfNecessary(new AppId_t(appId)))
+        // The demo runs as its own Steam app (DemoConfig.DemoAppId), whatever the serialized field says.
+        uint launchAppId = DemoConfig.IsDemo ? DemoConfig.DemoAppId : appId;
+        if (restartThroughSteamIfNecessary && !isDevSetup && launchAppId != 480 &&
+            SteamAPI.RestartAppIfNecessary(new AppId_t(launchAppId)))
         {
             Debug.Log("[STEAM] Oyun Steam uzerinden baslatilmamis; Steam istemcisi uzerinden yeniden baslatiliyor.");
             Application.Quit();

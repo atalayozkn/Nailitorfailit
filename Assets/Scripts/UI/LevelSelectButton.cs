@@ -32,7 +32,7 @@ public class LevelSelectButton : MonoBehaviour
     public void Refresh()
     {
         bool exists = GameSceneManager.Instance != null && levelIndex >= 1 && levelIndex <= GameSceneManager.Instance.GetLevelCount();
-        bool unlocked = exists && SaveSystem.IsLevelUnlocked(levelIndex);
+        bool unlocked = exists && (DemoConfig.IsDemo ? levelIndex == DemoConfig.LevelIndex : SaveSystem.IsLevelUnlocked(levelIndex));
 
         button.interactable = unlocked;
         if (lockedVisual != null) lockedVisual.SetActive(!unlocked);
@@ -41,7 +41,7 @@ public class LevelSelectButton : MonoBehaviour
 
     private void OnClick()
     {
-        if (!SaveSystem.IsLevelUnlocked(levelIndex)) return;
+        if (DemoConfig.IsDemo ? levelIndex != DemoConfig.LevelIndex : !SaveSystem.IsLevelUnlocked(levelIndex)) return;
         GameManager.Instance.PlayLevel(levelIndex);
     }
 }

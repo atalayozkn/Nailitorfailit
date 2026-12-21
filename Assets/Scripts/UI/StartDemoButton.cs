@@ -4,6 +4,6 @@ public class StartDemoButton : MonoBehaviour
 {
     public void StartDemo()
     {
-        GameManager.Instance.PlayLevel(2);
+        GameManager.Instance.PlayLevel(DemoConfig.IsDemo ? DemoConfig.LevelIndex : 2);
     }
 }

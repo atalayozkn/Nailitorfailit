@@ -4,6 +4,7 @@ public class StartTutorialButton : MonoBehaviour
 {
     public void StartDemo()
     {
-        GameManager.Instance.PlayLevel(1);
+        // The demo has no tutorial: controls are explained with pop-ups in the demo level.
+        GameManager.Instance.PlayLevel(DemoConfig.IsDemo ? DemoConfig.LevelIndex : 1);
     }
 }

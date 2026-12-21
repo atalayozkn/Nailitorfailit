@@ -12,7 +12,8 @@ using UnityEngine.SceneManagement;
 public class MpGuide_MP : MonoBehaviour
 {
     private const string PrefabPath = "MpGuidePopup";
-    private const string SeenPrefix = "NIOFI.MpGuide2.";
+    // The demo has its own key: its card is longer (controls + Mixer), so a full-game player still sees it once.
+    private static string SeenPrefix => DemoConfig.IsDemo ? "NIOFI.MpGuideDemo." : "NIOFI.MpGuide2.";
     private const float OpenDelay = 2f;
     private const string Hint = "Press H to read this again.";
 
@@ -112,9 +113,15 @@ public class MpGuide_MP : MonoBehaviour
     {
         if (together != null) return together;
 
-        return together = Build("mp_together",
+        var pages = new List<(string title, string body)>
+        {
             ("Together - one house, one team", "Build one house <b>as a team</b> before the timer runs out.\n\nEvery finished room gives extra time and money."),
-            ("Teamwork", "You share <b>one wallet</b> and one dog.\n\nPass materials to your teammate: press <b>X</b> and pick <b>Throw</b>."));
+            ("Teamwork", "You share <b>one wallet</b> and one dog.\n\nPass materials to your teammate: press <b>X</b> and pick <b>Throw</b>."),
+        };
+        // Demo: no tutorial, so the co-op card also teaches the controls and the Demo Level's Mixer.
+        if (DemoConfig.IsDemo) pages.AddRange(DemoPopups.GameplayPages);
+
+        return together = Build(DemoConfig.IsDemo ? "mp_together_demo" : "mp_together", pages.ToArray());
     }
 
     private static InfoPopupData Compete()

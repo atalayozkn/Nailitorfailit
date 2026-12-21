@@ -73,7 +73,12 @@ public static class MpEndButtons_MP
             if (mainMenu == null || mainMenu.transform.parent.Find(Marker + "_Replay") != null) continue;
 
             var stack = new List<Button>();
-            if (victory) stack.Add(Clone(mainMenu, "Next", "Next level", host && manager.HasNextLevel, () => manager.HostNextLevel()));
+            if (DemoConfig.IsDemo)
+            {
+                stack.Add(Clone(mainMenu, "Buy", DemoConfig.BuyLabel, true, DemoConfig.OpenBuy));
+                stack.Add(Clone(mainMenu, "Wishlist", DemoConfig.WishlistLabel, true, DemoConfig.OpenWishlist));
+            }
+            else if (victory) stack.Add(Clone(mainMenu, "Next", "Next level", host && manager.HasNextLevel, () => manager.HostNextLevel()));
             stack.Add(Clone(mainMenu, "Replay", "Play again", host, () => manager.HostReplayLevel()));
             stack.Add(Clone(mainMenu, "Lobby", "Back to lobby", host, () => manager.HostReturnToLobby()));
             stack.Add(mainMenu);

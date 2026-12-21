@@ -72,6 +72,13 @@ public class MpLevelSelectUI : MonoBehaviour
         bool isHost = NetworkServer.active;
         if (previousButton != null && previousButton.gameObject.activeSelf != isHost) previousButton.gameObject.SetActive(isHost);
         if (nextButton != null && nextButton.gameObject.activeSelf != isHost) nextButton.gameObject.SetActive(isHost);
+
+        // Demo: the level cannot be changed; the arrows stay on screen, greyed out, so the picker reads as locked.
+        if (DemoConfig.IsDemo)
+        {
+            if (previousButton != null && previousButton.interactable) previousButton.interactable = false;
+            if (nextButton != null && nextButton.interactable) nextButton.interactable = false;
+        }
     }
 
     private void OnLevelChanged(int index)

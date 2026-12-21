@@ -15,6 +15,8 @@ public class LevelIntroPopup : MonoBehaviour
     private void Awake()
     {
         popup = GetComponent<InfoPopup>();
+        // The demo level opens with the demo cards (controls + this level), since the demo has no tutorial.
+        if (DemoConfig.IsDemo) introData = DemoPopups.Intro();
         // Only levels can reopen their pop-up with H, so only they show the hint.
         popup.SetHint("Press H to read this again.");
     }

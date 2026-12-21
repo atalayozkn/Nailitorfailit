@@ -57,17 +57,24 @@ public class GameManager : MonoBehaviour
     public void NewGame()
     {
         SaveSystem.ResetProgress();
-        PlayLevel(firstLevelIndex);
+        PlayLevel(DemoConfig.IsDemo ? DemoConfig.LevelIndex : firstLevelIndex);
     }
 
     public bool CanContinue()
     {
+        if (DemoConfig.IsDemo) return true;
         return SaveSystem.HasSave();
     }
 
     // Continues from the furthest unlocked level.
     public void Continue()
     {
+        if (DemoConfig.IsDemo)
+        {
+            PlayLevel(DemoConfig.LevelIndex);
+            return;
+        }
+
         if (!CanContinue()) return;
 
         int level = Mathf.Clamp(SaveSystem.Data.highestUnlockedLevel, firstLevelIndex, GameSceneManager.Instance.GetLevelCount());
@@ -84,6 +91,12 @@ public class GameManager : MonoBehaviour
         {
             Debug.LogWarning($"GameManager: Level {levelIndex} does not exist in GameSceneManager scenes.");
             return;
+        }
+
+        if (!DemoConfig.IsAllowedLevel(levelIndex))
+        {
+            Debug.Log($"GameManager: Level {levelIndex} is not part of the demo; loading the demo level instead.");
+            levelIndex = DemoConfig.LevelIndex;
         }
 
         currentPhase = GamePhase.InLevel;

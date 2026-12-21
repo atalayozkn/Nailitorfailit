@@ -50,6 +50,14 @@ public class MpLevelCatalog : MonoBehaviour
 
     private void EnsureDefaults()
     {
+        if (DemoConfig.IsDemo)
+        {
+            // The demo lobby offers its one level only (no other levels, no Versus).
+            levels = new List<MpLevelEntry> { Entry(DemoConfig.LevelDisplayName, DemoConfig.LevelScenePath) };
+            selectedIndex = 0;
+            return;
+        }
+
         if (levels != null && levels.Count > 0) return;
 
         levels = new List<MpLevelEntry>
@@ -112,6 +120,8 @@ public class MpLevelCatalog : MonoBehaviour
     {
         if (Count == 0) return false;
 
+        if (DemoConfig.IsDemo) return true;
+
         // Co-op lobby: Level 1-5 only. Versus lobby: the versus level only.
         MpLevelEntry entry = levels[Mathf.Clamp(index, 0, Count - 1)];
         return IsVersusScene(entry.scenePath) == VersusMenuButton.VersusLobbyPending;
@@ -159,6 +169,9 @@ public class MpLevelCatalog : MonoBehaviour
     public string SelectedLabel()
     {
         if (Count == 0) return "no levels in catalog";
+
+        // The demo lobby has one fixed level.
+        if (DemoConfig.IsDemo) return DemoConfig.LevelDisplayName;
 
         // The Compete level stands alone: just its name.
         if (IsVersusScene(Selected.scenePath)) return Selected.displayName;
