@@ -36,6 +36,9 @@ namespace ItemScript
         private void Awake()
         {
             interactionHandler = FindFirstObjectByType<PlayerInteractionHandler>();
+            // A throw moves 0.35 m per physics step, more than a thin item is thick: with discrete checks it could
+            // pass through the floor and be lost.
+            if (rb != null) rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             // Items collide with each other through their own layer (see CarriableContact).
             contact = GetComponent<CarriableContact>();
             if (contact == null) contact = gameObject.AddComponent<CarriableContact>();

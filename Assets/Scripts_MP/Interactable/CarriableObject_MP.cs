@@ -28,6 +28,10 @@ public class CarriableObject_MP : NetworkBehaviour
     private Vector3 lastSentPos;
     private Quaternion lastSentRot;
     private float nextSettleCheck;
+    private const float RestResendSeconds = 2f;
+    private float nextRestSend;
+    // A pickup reaches about 1.5 m; the rest is room for latency.
+    private const float MaxPickupDistance = 4f;
     // After a drop / throw / station release the resting pose is re-sent for a few seconds, even when it equals the last
     // one sent: every machine simulates the fall on its own, so their copies rest in slightly different places, and the
     // item has to be where the server has it for the pickup to be reliable.
@@ -240,6 +244,11 @@ public class CarriableObject_MP : NetworkBehaviour
         if (serverConsumed) refusal = "consumed";
         else if (carriableSp != null && carriableSp.IsOccupied()) refusal = "occupied (station/dog)";
         else if (carrier != null && carrier != requester) refusal = $"held by '{carrier.name}'";
+        else if (carrier == null && TooFarToPickUp(requester))
+        {
+            refusal = "too far away here (the client's copy was out of place)";
+            RpcSettle(transform.position, transform.rotation);
+        }
 
         if (refusal != null)
         {
@@ -260,6 +269,13 @@ public class CarriableObject_MP : NetworkBehaviour
 
         carrier = requester;
         RpcApplyPickup(requester);
+    }
+
+    private bool TooFarToPickUp(NetworkIdentity requester)
+    {
+        PlayerInteractionHandler handler = HandlerOf(requester);
+        return handler != null &&
+               (handler.transform.position - transform.position).sqrMagnitude > MaxPickupDistance * MaxPickupDistance;
     }
 
     [Server]
@@ -286,25 +302,38 @@ public class CarriableObject_MP : NetworkBehaviour
 
     // Throw emote: same force as CarriableObject_SP.OnThrow(1f), applied on every machine.
     [Server]
-    public void ServerThrow(NetworkIdentity holder, Vector3 direction)
+    public void ServerThrow(NetworkIdentity holder, Vector3 direction, Vector3 position, Quaternion rotation)
     {
         if (carrier == null || carrier != holder) return;
 
         carrier = null;
 
-        Vector3 flat = new Vector3(direction.x, 0f, direction.z);
-        if (flat.sqrMagnitude < 0.0001f) flat = holder.transform.forward;
+        // The thrower says where the item left the hand. Too far from that player on the server = not believed.
+        if (!((position - holder.transform.position).sqrMagnitude < MaxReleaseDistance * MaxReleaseDistance))
+        {
+            position = transform.position;
+            rotation = transform.rotation;
+        }
 
-        float force = 1f;
-        if (carriableSp != null && ThrowMultiplierField?.GetValue(carriableSp) is float multiplier) force *= multiplier;
-
-        RpcApplyThrow(holder, flat.normalized * force);
+        RpcApplyThrow(holder, ThrowImpulse(holder, direction), position, rotation);
         nextSettleCheck = Time.time + 1f;
         ForceSettleWindow();
 
         thrower = holder;
         thrownAt = Time.time;
         thrownUntil = Time.time + ThrowHitWindow;
+    }
+
+    private const float MaxReleaseDistance = 4f;
+
+    private Vector3 ThrowImpulse(NetworkIdentity holder, Vector3 direction)
+    {
+        Vector3 flat = new Vector3(direction.x, 0f, direction.z);
+        if (flat.sqrMagnitude < 0.0001f) flat = holder.transform.forward;
+
+        float force = 1f;
+        if (carriableSp != null && ThrowMultiplierField?.GetValue(carriableSp) is float multiplier) force *= multiplier;
+        return flat.normalized * force;
     }
 
     // A thrown item that reaches another player knocks them over (ragdoll + a push along the item's flight).
@@ -316,9 +345,12 @@ public class CarriableObject_MP : NetworkBehaviour
     private float thrownAt;
     private float thrownUntil;
 
-    [ServerCallback]
     private void FixedUpdate()
     {
+        FlightStep();
+        SettleStep();
+
+        if (!isServer) return;
         if (Time.time > thrownUntil || rb == null || rb.isKinematic) return;
         if (rb.linearVelocity.sqrMagnitude < ThrowMinSpeed * ThrowMinSpeed) return;
 
@@ -342,11 +374,164 @@ public class CarriableObject_MP : NetworkBehaviour
         }
     }
 
+    // The thrower's own machine does not wait for the round trip: the item leaves the hand at once, and the server's RPC
+    // for the same throw is then skipped. If the server refuses, its carrier stays and Reconcile puts the item back.
+    private const float PredictionTimeout = 2f;
+    private float predictedThrowAt = -10f;
+    private bool ThrowPredicted => Time.time - predictedThrowAt < PredictionTimeout;
+
+    public void PredictThrow(NetworkIdentity holder, Vector3 direction, Vector3 position, Quaternion rotation)
+    {
+        predictedThrowAt = Time.time;
+        ApplyThrow(holder, ThrowImpulse(holder, direction), position, rotation);
+    }
+
     [ClientRpc]
-    private void RpcApplyThrow(NetworkIdentity holder, Vector3 impulse)
+    private void RpcApplyThrow(NetworkIdentity holder, Vector3 impulse, Vector3 position, Quaternion rotation)
+    {
+        bool alreadyFlying = holder != null && holder.isOwned && ThrowPredicted;
+        predictedThrowAt = -10f;
+        if (!alreadyFlying) ApplyThrow(holder, impulse, position, rotation);
+    }
+
+    // ---- Flight sync ----------------------------------------------------------------------------------------------
+    // Every machine simulates the flight, but bounces come out differently: the item landed metres apart and jumped to the
+    // server's place once it lay still. So the server sends its flight a few times a second, and the others compare
+    // it with where THEIR copy was at the same age (time since release, so latency plays no part) and steer over.
+    private const float FlightSyncSeconds = 3f;
+    private const int FlightSendEverySteps = 4;
+    private const float FlightSnapDistance = 5f;
+
+    private struct FlightSample { public float age; public Vector3 position, velocity; }
+    private readonly System.Collections.Generic.List<FlightSample> flight = new();
+    private float flightStartedAt = -10f;
+    private float lastFlightAge;
+    private int flightSteps;
+    private Vector3 flightCorrection;
+
+    private void BeginFlight()
+    {
+        flight.Clear();
+        flightStartedAt = Time.fixedTime;
+        lastFlightAge = 0f;
+        flightSteps = 0;
+        flightCorrection = Vector3.zero;
+        settleSteps = 0;
+    }
+
+    // Lying still, taken or put into a station: nothing left to steer.
+    private void EndFlight()
+    {
+        flight.Clear();
+        flightStartedAt = -10f;
+        flightCorrection = Vector3.zero;
+        settleSteps = 0;
+    }
+
+    // A client copy glides to the server's resting pose instead of jumping there.
+    private const int SettleGlideSteps = 8;
+    private int settleSteps;
+    private Vector3 settlePosition;
+    private Quaternion settleRotation;
+
+    private void SettleStep()
+    {
+        if (settleSteps <= 0) return;
+        if (carrier != null || rb == null || rb.isKinematic || transform.parent != null) { settleSteps = 0; return; }
+
+        float part = 1f / settleSteps--;
+        rb.position = Vector3.Lerp(rb.position, settlePosition, part);
+        rb.rotation = Quaternion.Slerp(rb.rotation, settleRotation, part);
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+    }
+
+    private void FlightStep()
+    {
+        float age = Time.fixedTime - flightStartedAt;
+        if (age > FlightSyncSeconds || rb == null || rb.isKinematic || transform.parent != null) return;
+
+        if (isServer)
+        {
+            if (++flightSteps % FlightSendEverySteps == 0) RpcFlight(age, rb.position, rb.linearVelocity);
+            return;
+        }
+
+        if (flightCorrection != Vector3.zero)
+        {
+            Vector3 part = flightCorrection.sqrMagnitude < 0.0001f ? flightCorrection : flightCorrection * 0.15f;
+            flightCorrection -= part;
+            rb.position += part;
+        }
+
+        // What is still to be corrected counts as done, or the next server sample would correct it twice.
+        flight.Add(new FlightSample { age = age, position = rb.position + flightCorrection, velocity = rb.linearVelocity });
+    }
+
+    [ClientRpc(channel = Channels.Unreliable)]
+    private void RpcFlight(float age, Vector3 position, Vector3 velocity)
+    {
+        if (isServer || carrier != null || rb == null || rb.isKinematic || transform.parent != null) return;
+        if (age <= lastFlightAge) return; // late packet
+
+        int at = flight.FindIndex(s => s.age >= age - 0.001f);
+        if (at < 0) return; // our copy is not that far yet
+
+        lastFlightAge = age;
+
+        // Lying still on the server: go straight there.
+        if (age > 0.2f && velocity.sqrMagnitude < 0.09f)
+        {
+            flightCorrection = position - rb.position;
+            rb.linearVelocity = Vector3.zero;
+            flight.Clear();
+            return;
+        }
+
+        Vector3 offset = position - flight[at].position;
+        // Our copy bounced after that moment: its speed belongs to another part of the flight, only the place counts.
+        Vector3 speedOffset = BouncedSince(at) ? Vector3.zero : velocity - flight[at].velocity;
+        if (offset.sqrMagnitude < 0.0025f && speedOffset.sqrMagnitude < 0.25f) return;
+
+        if (offset.sqrMagnitude > FlightSnapDistance * FlightSnapDistance)
+        {
+            rb.position = position;
+            rb.linearVelocity = velocity;
+            flightCorrection = Vector3.zero;
+            flight.Clear();
+            return;
+        }
+
+        flightCorrection += offset + speedOffset * (flight[^1].age - flight[at].age);
+        rb.linearVelocity += speedOffset;
+        for (int i = flight.Count - 1; i >= at; i--)
+        {
+            FlightSample s = flight[i];
+            s.position += offset + speedOffset * (s.age - flight[at].age);
+            s.velocity += speedOffset;
+            flight[i] = s;
+        }
+    }
+
+    private bool BouncedSince(int at)
+    {
+        for (int i = at + 1; i < flight.Count; i++)
+        {
+            Vector3 free = Physics.gravity * (flight[i].age - flight[i - 1].age);
+            if ((flight[i].velocity - flight[i - 1].velocity - free).sqrMagnitude > 1f) return true;
+        }
+        return false;
+    }
+
+    private void ApplyThrow(NetworkIdentity holder, Vector3 impulse, Vector3 position, Quaternion rotation)
     {
         ApplyDropLocally(holder);
         if (rb == null) return;
+
+        transform.SetPositionAndRotation(position, rotation);
+        rb.position = position;
+        rb.rotation = rotation;
+        BeginFlight();
 
         rb.AddForce(impulse, ForceMode.Impulse);
 
@@ -469,11 +654,14 @@ public class CarriableObject_MP : NetworkBehaviour
         if (!rb.IsSleeping() && rb.linearVelocity.sqrMagnitude > SettleSpeed * SettleSpeed) return;
 
         bool forced = Time.time < forceSettleUntil;
-        if (!forced && (transform.position - lastSentPos).sqrMagnitude < SettleMinMove * SettleMinMove &&
+        // Repeated now and then for an item that did not move here: a client's copy can be pushed away on that machine alone.
+        // It then stayed there for good, and taking it from there pulled the item out from under the host's feet.
+        if (!forced && Time.time < nextRestSend && (transform.position - lastSentPos).sqrMagnitude < SettleMinMove * SettleMinMove &&
             Quaternion.Angle(transform.rotation, lastSentRot) < 2f) return;
 
         lastSentPos = transform.position;
         lastSentRot = transform.rotation;
+        nextRestSend = Time.time + RestResendSeconds + (netId % 10) * 0.05f;
         RpcSettle(lastSentPos, lastSentRot);
     }
 
@@ -485,7 +673,11 @@ public class CarriableObject_MP : NetworkBehaviour
     private void RpcApplyPickup(NetworkIdentity carrierIdentity) => ApplyPickupLocally(carrierIdentity);
 
     [ClientRpc]
-    private void RpcApplyDrop(NetworkIdentity carrierIdentity) => ApplyDropLocally(carrierIdentity);
+    private void RpcApplyDrop(NetworkIdentity carrierIdentity)
+    {
+        ApplyDropLocally(carrierIdentity);
+        BeginFlight(); // it can fall from the throwing hand on one machine and from the chest on another
+    }
 
     [ClientRpc]
     private void RpcClearHolder(NetworkIdentity holder) => ClearHandlerIfHolding(holder);
@@ -508,13 +700,19 @@ public class CarriableObject_MP : NetworkBehaviour
         if (carrier != null || serverConsumed) return;
         if (carriableSp != null && (carriableSp.IsOccupied() || HeldByAnyHandler(carriableSp))) return;
 
-        transform.SetPositionAndRotation(position, rotation);
+        EndFlight();
+        if ((transform.position - position).sqrMagnitude < SettleMinMove * SettleMinMove &&
+            Quaternion.Angle(transform.rotation, rotation) < 3f) return;
 
-        if (rb != null && !rb.isKinematic)
+        if (rb == null || rb.isKinematic)
         {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
+            transform.SetPositionAndRotation(position, rotation);
+            return;
         }
+
+        settlePosition = position;
+        settleRotation = rotation;
+        settleSteps = SettleGlideSteps;
     }
 
     [ClientRpc]
@@ -546,6 +744,7 @@ public class CarriableObject_MP : NetworkBehaviour
             transform.localRotation = Quaternion.identity;
         }
 
+        EndFlight();
         SetItemColliders(false);
         if (rb != null)
         {
@@ -639,6 +838,9 @@ public class CarriableObject_MP : NetworkBehaviour
 
         // In a station, in the dog's mouth, being thrown/consumed: other systems own those states.
         if (carriableSp.IsOccupied() || serverConsumed || LocallyConsumed()) { mismatchSamples = 0; return; }
+
+        // Thrown here, the server's answer is still on its way.
+        if (ThrowPredicted) { mismatchSamples = 0; return; }
 
         NetworkIdentity serverCarrier = carrier;
         bool wrong;
@@ -772,6 +974,8 @@ public class CarriableObject_MP : NetworkBehaviour
             }
         }
 
+        predictedThrowAt = -10f;
+        EndFlight();
         SetItemColliders(false);
 
         if (rb != null)

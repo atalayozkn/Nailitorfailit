@@ -15,6 +15,7 @@ public class PlayerEmoteState : PlayerBaseState
     private float actionTimer;
     private float animationTimer;
     private bool actionPerformed = false;
+    private CarriableObject_SP itemInThrowingHand;
     public override void Enter()
     {
         stateMachine.movementHandler.SetActivity(false);
@@ -33,6 +34,7 @@ public class PlayerEmoteState : PlayerBaseState
                     carriable.transform.SetParent(stateMachine.rHandTransform);
                     carriable.transform.localPosition = Vector3.zero;
                     carriable.transform.localRotation = Quaternion.identity;
+                    itemInThrowingHand = carriable;
                 }
                 break;
             case 1: //Dance Index
@@ -87,6 +89,28 @@ public class PlayerEmoteState : PlayerBaseState
     }
     public override void Exit()
     {
+        ReturnItemToHoldPoint();
         stateMachine.movementHandler.SetActivity(true);
+    }
+    // Emote cut short before the throw (slipping, picking something up): the item stayed in the throwing hand.
+    private void ReturnItemToHoldPoint()
+    {
+        if (itemInThrowingHand == null || itemInThrowingHand.transform.parent != stateMachine.rHandTransform) return;
+        // Multiplayer empties the hand a moment before the item flies off: it leaves from the throwing hand.
+        if (!IsCarried(itemInThrowingHand)) return;
+
+        itemInThrowingHand.transform.SetParent(stateMachine.interactionHandler.GetCarryTransform());
+        itemInThrowingHand.transform.localPosition = Vector3.zero;
+        itemInThrowingHand.transform.localRotation = Quaternion.identity;
+    }
+    private bool IsCarried(CarriableObject_SP item)
+    {
+        var handler = stateMachine.interactionHandler;
+        if (handler.GetCurrentCarriable() == item) return true;
+
+        for (int i = 0; i < PlayerInteractionHandler.InventorySize; i++)
+            if (handler.GetSlotItem(i) == item) return true;
+
+        return false;
     }
 }

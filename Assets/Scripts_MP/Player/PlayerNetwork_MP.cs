@@ -545,18 +545,22 @@ namespace PlayerScripts
             // host the hand was already empty by then, so with a filled inventory it threw whichever carried item it found first
             // (a stowed one) and the item that had been in the hand came back out of nowhere.
             NetworkIdentity thrownItem = held.GetComponent<NetworkIdentity>();
+            // The item flies from where the thrower sees it (the throwing hand); other machines have it at the chest.
+            Vector3 releasePosition = held.transform.position;
+            Quaternion releaseRotation = held.transform.rotation;
             handler.ClearCarriedObject();  // the SP state now finds nothing to throw
             InteractionDebug.Log($"[MP-EMOTE] throwing '{held.name}' (server={isServer}).");
-            CmdThrowCarried(thrownItem, transform.forward);
+            if (!isServer) held.GetComponent<CarriableObject_MP>().PredictThrow(netIdentity, transform.forward, releasePosition, releaseRotation);
+            CmdThrowCarried(thrownItem, transform.forward, releasePosition, releaseRotation);
         }
 
         [Command]
-        private void CmdThrowCarried(NetworkIdentity item, Vector3 direction)
+        private void CmdThrowCarried(NetworkIdentity item, Vector3 direction, Vector3 releasePosition, Quaternion releaseRotation)
         {
             InteractionDebug.Log($"[MP-EMOTE] CmdThrowCarried on the server for '{name}'.");
             // Only the named item flies off, and only if this player really carries it; stowed ones stay in the inventory.
             if (item != null && item.TryGetComponent(out CarriableObject_MP carriable) && carriable.Carrier == netIdentity)
-                carriable.ServerThrow(netIdentity, direction);
+                carriable.ServerThrow(netIdentity, direction, releasePosition, releaseRotation);
         }
 
         #endregion
