@@ -200,8 +200,25 @@ public class Car_Active : MonoBehaviour
             if (stateMachine.isDead) return;
             stateMachine.SetTrackTarget(transform);
             stateMachine.SetDeathReason(DeathReason.Car);
+
+            // Death drops every carried item at the death spot, which is inside this car. Without this the car shoves
+            // them out of the level (or under the road), so the player could never pick them up again.
+            var carried = new List<GameObject>();
+            var handler = stateMachine.interactionHandler;
+            if (handler != null)
+            {
+                for (int i = 0; i < PlayerInteractionHandler.InventorySize; i++)
+                {
+                    var item = handler.GetSlotItem(i);
+                    if (item != null) carried.Add(item.gameObject);
+                }
+            }
+
             stateMachine.ChangeToDeadState();
             IgnorePlayer(stateMachine.gameObject);
+            // After the drop, because the item colliders are only switched back on there.
+            foreach (var item in carried)
+                if (item != null) IgnorePlayer(item);
             mockPlayerObject.SetActive(true);
             onCrashEvent?.Invoke();
         }
