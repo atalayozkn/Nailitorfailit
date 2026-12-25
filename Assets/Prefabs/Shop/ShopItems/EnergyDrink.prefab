@@ -98,8 +98,9 @@ MonoBehaviour:
   objectRenderer: {fileID: 5721416332796547956}
   isRawMaterial: 0
   carriableType: 4
-  dropForce: 10
+  dropForce: 0.025
   throwMultiplier: 0.175
+  throwUpwardSpeed: 5
   objectDiscardDelay: 3
   onHoverOnEvent:
     m_PersistentCalls:
@@ -164,6 +165,7 @@ MonoBehaviour:
   skinnedMeshRenderer: {fileID: 0}
   meshRenderer: {fileID: 5721416332796547956}
   isMeshRenderer: 1
+  includeAllParts: 1
 --- !u!65 &4490502253620378599
 BoxCollider:
   m_ObjectHideFlags: 0

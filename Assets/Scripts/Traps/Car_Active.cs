@@ -217,12 +217,58 @@ public class Car_Active : MonoBehaviour
             stateMachine.ChangeToDeadState();
             IgnorePlayer(stateMachine.gameObject);
             // After the drop, because the item colliders are only switched back on there.
-            foreach (var item in carried)
-                if (item != null) IgnorePlayer(item);
+            for (int i = 0; i < carried.Count; i++)
+            {
+                if (carried[i] == null) continue;
+                IgnorePlayer(carried[i]);
+                PlaceOnRoad(carried[i], stateMachine.transform.position, i, carried.Count);
+            }
             mockPlayerObject.SetActive(true);
             onCrashEvent?.Invoke();
         }
     }
+    // The drop happens where the hit happened: items can start low (knocked-down body) or inside the thin road
+    // collider and get pushed under it, onto the terrain inside the road mesh, where they can't be seen (oil can) or
+    // stick half out (planks). Put each one just above the road surface around the death spot instead.
+    private readonly RaycastHit[] roadHits = new RaycastHit[16];
+    private void PlaceOnRoad(GameObject item, Vector3 around, int index, int count)
+    {
+        Vector3 spot = around;
+        if (count > 1)
+        {
+            float angle = index * Mathf.PI * 2f / count;
+            spot += new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.5f;
+        }
+
+        Vector3 origin = new Vector3(spot.x, around.y + 3f, spot.z);
+        int hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, roadHits, 10f, ~0, QueryTriggerInteraction.Ignore);
+        float groundY = float.MinValue;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider col = roadHits[i].collider;
+            Rigidbody body = col.attachedRigidbody;
+            if (body != null && !body.isKinematic) continue;          // other items, the player, cars
+            if (body != null && body.GetComponent<Car_Active>() != null) continue;
+            if (col.transform.IsChildOf(item.transform)) continue;
+            groundY = Mathf.Max(groundY, roadHits[i].point.y);         // the top surface (road over terrain)
+        }
+        if (groundY == float.MinValue) return;                       // nothing below, leave it where it fell
+
+        float halfHeight = 0.25f;
+        foreach (Collider col in item.GetComponentsInChildren<Collider>())
+            if (col.enabled && !col.isTrigger) halfHeight = Mathf.Max(halfHeight, col.bounds.extents.y);
+
+        Vector3 position = new Vector3(spot.x, groundY + halfHeight + 0.15f, spot.z);
+        if (item.TryGetComponent<Rigidbody>(out var rb) && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.position = position;
+        }
+        item.transform.position = position;
+    }
+
     private void IgnorePlayer(GameObject player)
     {
         foreach (var playerCol in player.GetComponentsInChildren<Collider>())

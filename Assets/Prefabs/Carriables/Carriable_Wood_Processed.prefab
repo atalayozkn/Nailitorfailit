@@ -56,7 +56,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.9393111, y: 0.5993629, z: 0.96947783}
+  m_Size: {x: 1.5, y: 1.5, z: 1}
   m_Center: {x: 0, y: 0.17727345, z: 0}
 --- !u!54 &8684526647547955195
 Rigidbody:
@@ -106,6 +106,7 @@ MonoBehaviour:
   carriableType: 1
   dropForce: 0.025
   throwMultiplier: 0.175
+  throwUpwardSpeed: 5
   objectDiscardDelay: 3
   onHoverOnEvent:
     m_PersistentCalls:
@@ -182,6 +183,7 @@ MonoBehaviour:
   skinnedMeshRenderer: {fileID: 0}
   meshRenderer: {fileID: 2207337505156301644}
   isMeshRenderer: 1
+  includeAllParts: 1
 --- !u!114 &6298539864989785185
 MonoBehaviour:
   m_ObjectHideFlags: 0
